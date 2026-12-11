@@ -30,6 +30,11 @@
   #touch .pad{position:absolute;left:24px;bottom:24px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.35);border:3px solid rgba(0,0,0,.4);pointer-events:auto}
   #touch .knob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:#fff;border:3px solid #2b2b2b}
   #touch .tb{position:absolute;bottom:30px;width:84px;height:84px;border-radius:50%;border:4px solid #2b2b2b;font-weight:900;font-size:17px;color:#fff;pointer-events:auto;display:flex;align-items:center;justify-content:center}
+  #topbtns{position:fixed;top:14px;left:14px;display:none;gap:8px;z-index:5}
+  #topbtns button{width:52px;height:52px;border-radius:16px;border:4px solid #2b2b2b;background:#fff;font-size:24px;font-weight:900;box-shadow:0 4px 0 #2b2b2b;cursor:pointer}
+  #topbtns button:active{transform:translateY(3px);box-shadow:0 1px 0 #2b2b2b}
+  #pausePanel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(40,60,90,.45);backdrop-filter:blur(3px);z-index:10}
+  #pausePanel .btn{min-width:260px}.btn.gray{background:#8a94a6}
   #tHit{right:30px;background:#ff5c8a}#tJump{right:30px;bottom:125px!important;background:#3ccf6e}
   .online{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
   .online .btn{margin-top:0;font-size:18px;padding:8px 18px}.btn.blue{background:#3a8dff}
@@ -43,8 +48,13 @@
   <div id="vs">VS</div>
   <div class="score a"><span id="sa">0</span><small id="la">MÁY</small></div>
 </div>
+<div id="topbtns"><button id="bPause" title="Tạm dừng (P / Esc)">⏸</button><button id="bReset" title="Chơi lại (R)">↻</button></div>
+<div id="pausePanel"><div class="card"><h1>⏸ Tạm dừng</h1><p id="pauseBy"></p>
+  <button class="btn" id="pResume">TIẾP TỤC</button><br>
+  <button class="btn blue" id="pReset">CHƠI LẠI TỪ ĐẦU</button><br>
+  <button class="btn gray" id="pMenu">VỀ MENU</button></div></div>
 <div id="msg"></div><div id="serveHint">👉 Lượt bạn giao – nhấn <kbd>F</kbd> hoặc <kbd>G</kbd></div>
-<div id="hint"><kbd>WASD</kbd>/<kbd>←↑↓→</kbd> di chuyển · <kbd>F</kbd> đánh mạnh / đập · <kbd>G</kbd> đánh nhẹ / bỏ nhỏ · <kbd>Space</kbd> nhảy (nhảy + <kbd>F</kbd> = NHẢY ĐẬP) · giữ <kbd>A</kbd>/<kbd>D</kbd> để chọn hướng</div>
+<div id="hint"><kbd>WASD</kbd>/<kbd>←↑↓→</kbd> di chuyển · <kbd>F</kbd> đánh mạnh / đập · <kbd>G</kbd> đánh nhẹ / bỏ nhỏ · <kbd>Space</kbd> nhảy (nhảy + <kbd>F</kbd> = NHẢY ĐẬP) · giữ <kbd>A</kbd>/<kbd>D</kbd> để chọn hướng · <kbd>P</kbd> tạm dừng · <kbd>R</kbd> chơi lại</div>
 <div id="overlay"><div class="card">
   <h1 id="ovTitle">🏸 Cầu Lông Phố Phường</h1>
   <p id="ovSub">Ai chạm <b>21 điểm</b> (hơn 2 điểm) sẽ thắng – luật BWF, đánh đơn!</p>
@@ -367,7 +377,7 @@ function point(winner, reason){
   say(txt,1.6);
   setTimeout(setupServe, txt.startsWith('☕')?2600:1700);
 }
-function endGame(winner,w,l){
+function endGame(winner,w,l){ topbtns.style.display='none';
   const mine = net.mode==='guest'?'ai':'player', iWin = winner===mine;
   msgEl.textContent = iWin?'🏆 BẠN THẮNG! 🏆':(net.mode==='ai'?'😵 Máy thắng rồi!':'😵 Thua rồi!');
   setTimeout(()=>showOverlay(iWin?'Bạn Thắng! 🎉':'Thua Rồi 😢',`Tỉ số ${w} - ${l}`),1800);
@@ -379,6 +389,7 @@ function jumpPhysics(c,dt){ if(c.y>0){ c.vy-=15*dt; c.y+=c.vy*dt; if(c.y<=0){c.y
 const keys={};
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
   if(e.repeat) return;
+  if(e.code==='KeyP'||e.code==='Escape'){ togglePause(); return; } if(e.code==='KeyR'){ resetMatch(); return; } if(S.paused) return;
   if(e.code==='KeyF') tryHit('auto'); if(e.code==='KeyG') tryHit('drop'); if(e.code==='Space') tryJump(); });
 addEventListener('keyup',e=>keys[e.code]=false);
 let pressQueued=null, pressTime=0;
@@ -405,7 +416,25 @@ function readInput(){ let ix=0, iz=0;
 const overlay=document.getElementById('overlay'), netStatus=document.getElementById('netStatus');
 const status=h=>netStatus.innerHTML=h;
 document.querySelectorAll('.diff button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.diff button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.diff=+b.dataset.d;});
-function startMatch(){ overlay.style.display='none'; msgEl.textContent=''; S.score={player:0,ai:0}; S.interval=false; updateScore(); setLabels(); S.server='player'; send({t:'start'}); setupServe(); }
+// ---------- Tạm dừng / chơi lại ----------
+const pausePanel=document.getElementById('pausePanel'), topbtns=document.getElementById('topbtns');
+function setPaused(v, by){ S.paused=v; pausePanel.style.display=v?'flex':'none';
+  document.getElementById('pauseBy').textContent = v&&net.mode!=='ai' ? `${by||''} đã bấm tạm dừng` : '';
+  document.getElementById('pReset').style.display = net.mode==='guest'?'none':'';
+  if(net.mode==='host') send({t:'pause',v,by}); }
+function inGame(){ return overlay.style.display==='none' && S.state!=='title'; }
+function togglePause(){ if(!inGame()||S.state==='over') return; const me=NAME[net.mode==='guest'?'ai':'player'];
+  if(net.mode==='guest') send({t:'reqpause',v:!S.paused,by:me}); else setPaused(!S.paused, me); }
+function resetMatch(){ if(!inGame()) return; if(net.mode==='guest'){ send({t:'reqreset'}); return; }
+  setPaused(false); clearTimeout(say.t); startMatch(); say('↻ Ván mới!',1); }
+function toMenu(){ setPaused(false); if(net.mode!=='ai'){ resetNet('Đã rời phòng.'); return; }
+  S.state='title'; topbtns.style.display='none'; document.getElementById('ovTitle').textContent='🏸 Cầu Lông Phố Phường'; document.getElementById('start').textContent='CHƠI VỚI MÁY'; document.getElementById('menuOnline').style.display=''; overlay.style.display='flex'; msgEl.textContent=''; }
+document.getElementById('bPause').onclick=togglePause;
+document.getElementById('bReset').onclick=resetMatch;
+document.getElementById('pResume').onclick=togglePause;
+document.getElementById('pReset').onclick=resetMatch;
+document.getElementById('pMenu').onclick=toMenu;
+function startMatch(){ topbtns.style.display='flex'; overlay.style.display='none'; msgEl.textContent=''; S.score={player:0,ai:0}; S.interval=false; updateScore(); setLabels(); S.server='player'; send({t:'start'}); setupServe(); }
 document.getElementById('start').onclick=()=>{ if(net.mode==='guest'){ status('Chờ chủ phòng bắt đầu ván mới...'); return; } if(net.mode==='ai'){ NAME.player='BẠN'; NAME.ai='MÁY'; } startMatch(); };
 function showOverlay(title,sub){ document.getElementById('ovTitle').textContent=title; document.getElementById('ovSub').innerHTML=sub;
   document.getElementById('start').textContent= net.mode==='guest'?'CHỜ CHỦ PHÒNG':'CHƠI LẠI';
@@ -413,7 +442,7 @@ function showOverlay(title,sub){ document.getElementById('ovTitle').textContent=
   overlay.style.display='flex'; }
 function loadPeer(){ return new Promise((res,rej)=>{ if(window.Peer) return res(); const s=document.createElement('script'); s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s.onload=res; s.onerror=()=>rej(); document.head.appendChild(s); }); }
 const PREFIX='caulong-phophuong-v1-';
-function resetNet(msg){ if(net.peer) net.peer.destroy(); net.peer=net.conn=null; net.mode='ai'; NAME.player='BẠN'; NAME.ai='MÁY'; setLabels();
+function resetNet(msg){ S.paused=false; pausePanel.style.display='none'; topbtns.style.display='none'; if(net.peer) net.peer.destroy(); net.peer=net.conn=null; net.mode='ai'; NAME.player='BẠN'; NAME.ai='MÁY'; setLabels();
   S.state='title'; showOverlay('🏸 Cầu Lông Phố Phường', msg); document.getElementById('start').textContent='CHƠI VỚI MÁY'; }
 function wireConn(c){
   net.conn=c; NAME.player='ĐỎ'; NAME.ai='NÓN LÁ'; setLabels();
@@ -449,6 +478,8 @@ function onData(m){
     if(m.t==='in'){ net.rIx=m.ix; net.rIz=m.iz; }
     else if(m.t==='hit'){ net.rPress=m.k; net.rPressTime=0.35; if(ai.swing<=0) ai.swing=0.3; }
     else if(m.t==='jump'){ if(S.state==='rally') doJump(ai); }
+    else if(m.t==='reqpause'){ setPaused(m.v,m.by); }
+    else if(m.t==='reqreset'){ resetMatch(); }
   } else {
     if(m.t==='st'){ R.p=m.p; R.a=m.a; S.pos.fromArray(m.s); S.vel.fromArray(m.v);
       if(m.sc[0]!==S.score.player||m.sc[1]!==S.score.ai){ S.score.player=m.sc[0]; S.score.ai=m.sc[1]; updateScore(); }
@@ -456,7 +487,8 @@ function onData(m){
       for(const [c,d] of [[player,m.p],[ai,m.a]]){ if(d[5] && c.swing<=0) c.swing=0.3; if(d[6] && c.happy<=0) c.happy=1.2; } }
     else if(m.t==='say') say(m.txt,m.dur);
     else if(m.t==='sfx') _sfx(m.k);
-    else if(m.t==='start'){ overlay.style.display='none'; msgEl.textContent=''; setLabels(); }
+    else if(m.t==='pause'){ S.paused=m.v; pausePanel.style.display=m.v?'flex':'none'; document.getElementById('pauseBy').textContent=m.v?`${m.by||''} đã bấm tạm dừng`:''; document.getElementById('pReset').style.display='none'; }
+    else if(m.t==='start'){ topbtns.style.display='flex'; pausePanel.style.display='none'; S.paused=false; overlay.style.display='none'; msgEl.textContent=''; setLabels(); }
     else if(m.t==='over') endGame(m.w,m.a,m.b);
   }
 }
@@ -605,9 +637,9 @@ camera.position.set(0,6,12);
 ai.g.position.set(0,0,-3.6); player.g.position.set(0,0,3.6);
 S.pos.copy(holdPos(player));
 function loop(){ const dt=Math.min(clock.getDelta(),1/30);
-  if(net.mode==='guest') guestUpdate(dt);
+  if(net.mode==='guest'){ if(!S.paused) guestUpdate(dt); }
   else if(S.state==='title'){ T+=dt; animateChar(player,dt,T); animateChar(ai,dt,T); S.pos.copy(holdPos(player)); shuttle.position.copy(S.pos); camera.position.set(Math.sin(T*0.2)*10,6,Math.cos(T*0.2)*12); camera.lookAt(0,1,0); }
-  else update(dt);
+  else if(!S.paused) update(dt);
   renderer.render(scene,camera); requestAnimationFrame(loop); }
 loop();
 </script>
