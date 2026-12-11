@@ -1539,7 +1539,11 @@ function randomNPC(slot){ const keys=Object.keys(PRESETS), k=keys[Math.floor(Mat
   const nl=NPC_NAMES[k]||['NPC']; const nm=nl[Math.floor(Math.random()*nl.length)]; setSlotChar(slot,sk,nm); return nm; }
 function startMatch(){ if(net.mode!=='ai') setDoubles(net.max===4||!!net.coop);
   if(net.mode==='ai' && document.getElementById('ckRand').checked){ NAME.ai=randomNPC(1); if(S.doubles){ randomNPC(2); randomNPC(3); } }
-  else if(net.mode==='ai'){ NAME.ai='MÁY'; } S.court={player:{right:P,left:P2},ai:{right:A,left:A2}}; topbtns.style.display='flex'; overlay.style.display='none'; msgEl.textContent=''; S.score={player:0,ai:0}; S.interval=false; S.rally=0; updateScore(); setLabels(); S.server='player';
+  else if(net.mode==='ai'){ NAME.ai='MÁY'; }
+  if(net.mode==='host'){ net.bot=net.bot||{}; // phòng online: máy ở chỗ trống cũng random NPC (theo ô 🎲 của chủ phòng)
+    for(const i of (S.doubles?[1,2,3]:[1])){ if(net.humans.has(i)) continue;
+      if(document.getElementById('ckRand').checked){ net.names[i]=randomNPC(i); net.bot[i]=true; } else if(net.bot[i]){ delete net.bot[i]; delete net.names[i]; setSlotChar(i,DEF_SKIN[i],DEF_NAME[i]); } } }
+  S.court={player:{right:P,left:P2},ai:{right:A,left:A2}}; topbtns.style.display='flex'; overlay.style.display='none'; msgEl.textContent=''; S.score={player:0,ai:0}; S.interval=false; S.rally=0; updateScore(); setLabels(); S.server='player';
   for(const c of chars()){ c.swing=null; c.emote=null; c.y=0; c.vy=0; }
   const hEl=document.getElementById('hint'); hEl.classList.remove('hide'); clearTimeout(hEl._t); hEl._t=setTimeout(()=>hEl.classList.add('hide'),7000);
   send({t:'start',d:S.doubles?1:0,max:net.max,v:S.venue}); if(net.mode==='host') broadcastRoster(); AM.music('match'); AM.crowd('clap'); cmt('start',true); beginServeSequence(); }
@@ -1547,7 +1551,7 @@ document.getElementById('start').onclick=()=>{ AM.init(); if(net.mode==='guest')
 function showOverlay(title,sub){ document.getElementById('ovTitle').textContent=title; document.getElementById('ovSub').textContent=sub;
   document.getElementById('start').textContent= net.mode==='guest'?'🔁 CHƠI LẠI':'🔁 CHƠI LẠI'; status('');
   // online: ẩn các lựa chọn chỉ dành cho chơi với máy; khách không đổi được sân
-  const on=net.mode!=='ai'; for(const sel of ['.mode.diff2','.diff','#ckRand']){ const e=document.querySelector(sel); if(e) (sel==='#ckRand'?e.closest('label'):e).style.display=on?'none':''; }
+  const on=net.mode!=='ai'; for(const sel of ['.mode.diff2','.diff','#ckRand']){ const e=document.querySelector(sel); const hide= sel==='.mode.diff2' ? on : (on && (net.mode==='guest' || !(S.doubles||net.coop||net.max===4))); if(e) (sel==='#ckRand'?e.closest('label'):e).style.display=hide?'none':''; }
   document.querySelector('.venue').style.display= net.mode==='guest'?'none':'';
   if(net.mode==='host' && S.state==='over'){ clearTimeout(net._rm); }
   document.getElementById('menuOnline').style.display = net.mode==='ai'?'':'none'; document.getElementById('menuTip').style.display='none';
@@ -1628,11 +1632,11 @@ const PEER_OPTS={ debug:0, config:{ iceServers:[
 function keepPeerAlive(p){ p.on('disconnected',()=>{ if(net.peer===p && !p.destroyed) setTimeout(()=>{ try{ if(net.peer===p && !p.destroyed && p.disconnected) p.reconnect(); }catch{} },800); }); }
 document.addEventListener('visibilitychange',()=>{ const p=net.peer; if(document.visibilityState==='visible' && p && !p.destroyed && p.disconnected){ try{ p.reconnect(); }catch{} } });
 function roomLink(code){ return location.origin+location.pathname+'?room='+code; }
-function resetNet(msg){ vcReset(); document.body.classList.remove('online'); chatIn.style.display='none'; S.paused=false; pausePanel.style.display='none'; topbtns.style.display='none'; if(net.peer) net.peer.destroy(); net.peer=net.conn=null; net.conns=[]; net.mode='ai'; net.slot=0; net.humans=new Set([0]); net.inp={}; net.names={}; net.seen.clear(); net.seenQ=[];
+function resetNet(msg){ vcReset(); document.body.classList.remove('online'); chatIn.style.display='none'; S.paused=false; pausePanel.style.display='none'; topbtns.style.display='none'; if(net.peer) net.peer.destroy(); net.peer=net.conn=null; net.conns=[]; net.bot={}; net.mode='ai'; net.slot=0; net.humans=new Set([0]); net.inp={}; net.names={}; net.seen.clear(); net.seenQ=[];
   NAME.player=mySave.name; NAME.ai='MÁY';
   setSlotChar(0,mySave.skin,mySave.name); for(let i=1;i<4;i++) setSlotChar(i,DEF_SKIN[i],DEF_NAME[i]); setDoubles(false);
   setLabels(); S.state='title'; S.inFlight=false; showOverlay('🏸 Cầu Lông Phố Phường', msg); document.getElementById('start').textContent='CHƠI VỚI MÁY'; AM.music('menu'); }
-function rosterList(){ const r=[]; for(let i=0;i<4;i++){ const c=slotChar(i); r.push([i, net.names[i]||'', net.humans.has(i)?c.skin:null]); } return r; }
+function rosterList(){ const r=[]; for(let i=0;i<4;i++){ const c=slotChar(i); r.push([i, net.names[i]||'', (net.humans.has(i)||(net.bot&&net.bot[i]))?c.skin:null]); } return r; }
 function broadcastRoster(){ send({t:'roster',r:rosterList(),h:[...net.humans]}); setLabels(); }
 function lobbyText(){ const n=net.conns.length+1; if(net.coop) return 'Phòng 2 người vs máy: gửi mã cho bạn – bạn ấy vào là cùng đội với bạn, đánh với 2 máy.'; return net.max===4? `Phòng 4 người (2 vs 2): ${n}/4 đã vào. Đủ 4 sẽ tự bắt đầu, hoặc bấm BẮT ĐẦU để máy vào chỗ trống.` : 'Gửi mã này cho bạn bè rồi chờ họ vào nhé...'; }
 function wireGuestConn(c){ // phía khách
@@ -1653,7 +1657,7 @@ async function createRoom(max,coop=false){
   net.peer.on('connection',c=>{
     const free=(coop?[2]:max===4?[1,2,3]:[1]).find(i=>!net.humans.has(i));
     if(free===undefined || S.state!=='title' && max===2){ c.on('open',()=>{ sendTo(c,{t:'full'}); setTimeout(()=>c.close(),300); }); return; }
-    net.humans.add(free);
+    net.humans.add(free); if(net.bot) delete net.bot[free];
     c.on('open',()=>{ const k={c,slot:free}; net.conns.push(k); sendTo(c,{t:'welcome',slot:free,max,ver:NET_VER});
       c.on('data',m=>onData(m,free));
       const drop=()=>{ vcDrop(c.peer); if(!net.conns.includes(k)) return; net.conns=net.conns.filter(x=>x!==k); net.humans.delete(free); const nm=net.names[free]||'Một người'; delete net.names[free]; delete net.inp[free];
