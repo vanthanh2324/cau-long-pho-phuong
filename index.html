@@ -92,14 +92,14 @@
 <button id="audioUnlock">🔇 Bật âm thanh</button>
 <div id="msg"></div>
 <div id="serveHint">Lượt bạn giao · giữ/thả <kbd>F</kbd> cầu cao · <kbd>G</kbd> cầu ngắn</div>
-<div id="hint"><kbd>WASD</kbd>/<kbd>←↑↓→</kbd> chạy · giữ <kbd>F</kbd> (mạnh/đập) hoặc <kbd>G</kbd> (nhẹ/bỏ nhỏ) hoặc <kbd>H</kbd> (lốp cao) để tích lực, thả ra để đánh · <kbd>Space</kbd> nhảy (nhảy + <kbd>F</kbd> = NHẢY ĐẬP) · <kbd>A</kbd>/<kbd>D</kbd> chọn hướng · <kbd>P</kbd> dừng · <kbd>R</kbd> chơi lại · <kbd>C</kbd> góc rộng · <kbd>F3</kbd> debug</div>
+<div id="hint"><kbd>←↑↓→</kbd> (hoặc <kbd>W</kbd>/<kbd>S</kbd>) chạy · giữ <kbd>F</kbd> (mạnh/đập) hoặc <kbd>G</kbd> (nhẹ/bỏ nhỏ) hoặc <kbd>H</kbd> (lốp cao) để tích lực, thả ra để đánh · <kbd>D</kbd> nhảy (nhảy + <kbd>F</kbd> = NHẢY ĐẬP) · <kbd>P</kbd> dừng · <kbd>R</kbd> chơi lại · <kbd>C</kbd> góc rộng · <kbd>F3</kbd> debug</div>
 <div id="dbg"></div>
 <div id="power"><div id="powFill"></div><div id="powSweet"></div><span id="powTxt">LỰC</span></div>
 
 <div id="overlay" class="ov"><div class="card">
   <h1 id="ovTitle">🏸 Cầu Lông Phố Phường</h1>
   <p id="ovSub">Ai chạm <b>21 điểm</b> (hơn 2 điểm) sẽ thắng – luật BWF, đánh đơn!</p>
-  <p id="menuTip">Mặt vợt phải chạm cầu thật mới tính là trúng: canh đúng lúc rồi bấm <kbd>F</kbd> đập · <kbd>G</kbd> bỏ nhỏ · <kbd>H</kbd> lốp cao. Cầu cao? <kbd>Space</kbd> nhảy rồi <kbd>F</kbd> để <b>NHẢY ĐẬP</b>!</p>
+  <p id="menuTip">Mặt vợt phải chạm cầu thật mới tính là trúng: canh đúng lúc rồi bấm <kbd>F</kbd> đập · <kbd>G</kbd> bỏ nhỏ · <kbd>H</kbd> lốp cao. Cầu cao? <kbd>D</kbd> nhảy rồi <kbd>F</kbd> để <b>NHẢY ĐẬP</b>!</p>
   <div class="venue mode row"><button data-v="arena" class="on">🏟 Nhà thi đấu</button><button data-v="street">🛵 Đường phố</button><button data-v="school">🏫 Sân trường</button><button data-v="market">🧺 Chợ</button><button data-v="beach">🏖️ Bãi biển</button></div>
   <div class="mode diff2 row"><button data-m="0" class="on">🏸 Đánh đơn</button><button data-m="1">👥 Đánh đôi với máy</button></div>
   <div class="diff row"><button data-d="0">Dễ</button><button data-d="1" class="on">Vừa</button><button data-d="2">Khó</button></div>
@@ -1508,7 +1508,7 @@ addEventListener('keydown',e=>{
   if(custOpen) return;
   if(e.code==='KeyP'||e.code==='Escape'){ togglePause(); return; } if(e.code==='KeyR'){ resetMatch(); return; } if(e.code==='KeyC'){ setWide(!opts.wide); return; }
   if(S.paused) return;
-  if(e.code==='KeyF') beginCharge('auto'); if(e.code==='KeyG') beginCharge('drop'); if(e.code==='KeyH') beginCharge('lob'); if(e.code==='Space') tryJump(); });
+  if(e.code==='KeyF') beginCharge('auto'); if(e.code==='KeyG') beginCharge('drop'); if(e.code==='KeyH') beginCharge('lob'); if(e.code==='KeyD' && !e.repeat) tryJump(); });
 addEventListener('keyup',e=>{ keys[e.code]=false; if((e.code==='KeyF'&&charge&&charge.kind==='auto')||(e.code==='KeyG'&&charge&&charge.kind==='drop')||(e.code==='KeyH'&&charge&&charge.kind==='lob')) releaseCharge(); });
 // ---- thanh lực: giữ F/G để tích lực, thả ra để vung. Lực chạy lên rồi xuống; vùng 66–90% là "chuẩn"
 let charge=null, powShowT=0, lastPow=0;
@@ -1544,7 +1544,7 @@ if('ontouchstart' in window){ document.getElementById('touch').style.display='bl
   for(const id of ['tHit','tDrop','tLob']) document.getElementById(id).addEventListener('touchend',e=>{e.preventDefault();releaseCharge();},{passive:false});
 }
 function inputNow(){ let ix=0, iz=0;
-  if(keys.KeyA||keys.ArrowLeft) ix-=1; if(keys.KeyD||keys.ArrowRight) ix+=1;
+  if(keys.ArrowLeft) ix-=1; if(keys.ArrowRight) ix+=1;
   if(keys.KeyW||keys.ArrowUp) iz-=1; if(keys.KeyS||keys.ArrowDown) iz+=1;
   return [ix+touch.x, iz+touch.y]; }
 
