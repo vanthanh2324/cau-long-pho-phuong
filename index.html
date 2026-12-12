@@ -91,15 +91,15 @@
 <div id="chatLog"></div><div id="cmtCap"></div><input id="chatIn" maxlength="80" placeholder="Nhắn gì đó rồi Enter..." autocomplete="off">
 <button id="audioUnlock">🔇 Bật âm thanh</button>
 <div id="msg"></div>
-<div id="serveHint">Lượt bạn giao · giữ/thả <kbd>F</kbd> cầu cao · <kbd>G</kbd> cầu ngắn</div>
-<div id="hint"><kbd>←↑↓→</kbd> (hoặc <kbd>W</kbd>/<kbd>S</kbd>) chạy · giữ <kbd>F</kbd> (mạnh/đập) hoặc <kbd>G</kbd> (nhẹ/bỏ nhỏ) hoặc <kbd>H</kbd> (lốp cao) để tích lực, thả ra để đánh · <kbd>D</kbd>/<kbd>Space</kbd> nhảy (nhảy + <kbd>F</kbd> = NHẢY ĐẬP) · <kbd>P</kbd> dừng · <kbd>R</kbd> chơi lại · <kbd>C</kbd> góc rộng · <kbd>F3</kbd> debug</div>
+<div id="serveHint">Lượt bạn giao · giữ/thả <kbd>D</kbd> cầu cao · <kbd>S</kbd> cầu ngắn</div>
+<div id="hint"><kbd>←↑↓→</kbd> chạy · giữ <kbd>D</kbd> (mạnh/đập) · <kbd>S</kbd> (nhẹ/bỏ nhỏ) · <kbd>A</kbd> (lốp cao) để tích lực, thả ra để đánh · <kbd>Space</kbd> nhảy (nhảy + <kbd>D</kbd> = NHẢY ĐẬP) · <kbd>P</kbd> dừng · <kbd>R</kbd> chơi lại · <kbd>C</kbd> góc rộng · <kbd>F3</kbd> debug</div>
 <div id="dbg"></div>
 <div id="power"><div id="powFill"></div><div id="powSweet"></div><span id="powTxt">LỰC</span></div>
 
 <div id="overlay" class="ov"><div class="card">
   <h1 id="ovTitle">🏸 Cầu Lông Phố Phường</h1>
   <p id="ovSub">Ai chạm <b>21 điểm</b> (hơn 2 điểm) sẽ thắng – luật BWF, đánh đơn!</p>
-  <p id="menuTip">Mặt vợt phải chạm cầu thật mới tính là trúng: canh đúng lúc rồi bấm <kbd>F</kbd> đập · <kbd>G</kbd> bỏ nhỏ · <kbd>H</kbd> lốp cao. Cầu cao? <kbd>D</kbd> hoặc <kbd>Space</kbd> nhảy rồi <kbd>F</kbd> để <b>NHẢY ĐẬP</b>!</p>
+  <p id="menuTip">Mặt vợt phải chạm cầu thật mới tính là trúng: canh đúng lúc rồi bấm <kbd>D</kbd> đập · <kbd>S</kbd> bỏ nhỏ · <kbd>A</kbd> lốp cao. Chạy bằng <kbd>←↑↓→</kbd>. Cầu cao? <kbd>Space</kbd> nhảy rồi <kbd>D</kbd> để <b>NHẢY ĐẬP</b>!</p>
   <div class="venue mode row"><button data-v="arena" class="on">🏟 Nhà thi đấu</button><button data-v="street">🛵 Đường phố</button><button data-v="school">🏫 Sân trường</button><button data-v="market">🧺 Chợ</button><button data-v="beach">🏖️ Bãi biển</button></div>
   <div class="mode diff2 row"><button data-m="0" class="on">🏸 Đánh đơn</button><button data-m="1">👥 Đánh đôi với máy</button></div>
   <div class="diff row"><button data-d="0">Dễ</button><button data-d="1" class="on">Vừa</button><button data-d="2">Khó</button></div>
@@ -127,6 +127,9 @@
   <label class="ck"><input type="checkbox" id="ckMute"> Tắt toàn bộ âm thanh</label>
   <label class="ck"><input type="checkbox" id="ckVoice" checked> Giọng trọng tài (tiếng Việt, nếu máy có giọng đọc)</label>
   <label class="ck"><input type="checkbox" id="ckMarkHard"> Hiện vòng điểm rơi ở mức Khó</label>
+  <label class="ck"><input type="checkbox" id="ckMarker" checked> Vòng điểm rơi</label>
+  <label class="ck"><input type="checkbox" id="ckPath" checked> Đường quỹ đạo dự báo (chấm vàng)</label>
+  <label class="ck"><input type="checkbox" id="ckFall" checked> Mất thăng bằng / té ngã hiếm</label>
   <label class="ck"><input type="checkbox" id="ckWide"> Camera góc rộng</label>
   <label class="ck"><input type="checkbox" id="ckHQ" checked> Đồ họa cao (bóng đổ đẹp)</label>
   <div class="row"><button class="btn blue sm" id="testAudio">🔊 Thử âm thanh</button><button class="btn sm" id="closeSet">XONG</button></div>
@@ -1072,7 +1075,7 @@ function toWorldDir(c,x,y,z,o){ const s=Math.sin(c.g.rotation.y), co=Math.cos(c.
 const SW_DEF={ over:{tc:0.17,dur:0.42,th0:-2.5,th1:1.5}, fore:{tc:0.16,dur:0.4,th0:-2.0,th1:1.5}, back:{tc:0.17,dur:0.4,th0:-1.9,th1:1.3}, under:{tc:0.17,dur:0.42,th0:-1.6,th1:1.6}, serve:{tc:0.24,dur:0.55,th0:-1.6,th1:1.4} };
 let swingSeq=0;
 function startSwing(c, kind, type, forceTarget, power=0.6){
-  if(c.swing && c.swing.t<c.swing.dur*0.8) return false;
+  if(c.swing && c.swing.t<c.swing.dur*0.8) return false; if(c.fall && c.fall.lock>0) return false;
   const shoulder=c.shR.getWorldPosition(new THREE.Vector3());
   const tgt=forceTarget? forceTarget.clone() : predictAt(SW_DEF[type||'fore'].tc);
   if(!type) type=classifySwing(c,tgt,shoulder);
@@ -1102,7 +1105,7 @@ function animateChar(c, dt, t, ctx={}){
   const run=clamp(sp/1.2,0,1);
   // crouch
   let crT=0.07; if(ctx.ready) crT=0.13; if(c.swing && c.swing.type==='under') crT=0.24; if(c.swing && c.swing.crouch) crT=Math.max(crT,c.swing.crouch);
-  if(c.jumpPrep>0) crT=0.22; if(c.land>0){ crT=0.2*c.land/0.25+0.05; c.land-=dt; }
+  if(c.jumpPrep>0) crT=0.22; if(c.fallK>0) crT=Math.max(crT,0.07+c.fallK*0.38); if(c.land>0){ crT=0.2*c.land/0.25+0.05; c.land-=dt; }
   c.crouch=lerp(c.crouch,crT,Math.min(1,dt*12));
   const bob=run*Math.abs(Math.cos(c.phase))*0.05 - run*0.03;
   c.hips.position.y=HIP_Y-c.crouch+bob;
@@ -1113,12 +1116,15 @@ function animateChar(c, dt, t, ctx={}){
   const W=c.wob||(c.wob={x:0,vx:0,z:0,vz:0,hx:0,hvx:0,hz:0,hvz:0,ph:Math.random()*9});
   W.ax=lerp(W.ax||0,clamp(alz,-25,25),Math.min(1,dt*10)); W.az=lerp(W.az||0,clamp(alx,-25,25),Math.min(1,dt*10));
   const tx=clamp(lvz*0.07+W.ax*0.012,-0.3,0.35)+c.crouch*0.9, tz=clamp(-lvx*0.06-W.az*0.011,-0.28,0.28);
-  const am=Math.min(40,Math.hypot(alx,alz)); W.cd=Math.max(0,(W.cd||0)-dt); if(am>14 && !air && W.cd<=0){ W.cd=0.35; W.vz+=(Math.random()-.5)*1.6; W.vx+=0.9; } // phanh gấp / đổi hướng: loạng choạng
+  const am=Math.min(40,Math.hypot(alx,alz)); W.cd=Math.max(0,(W.cd||0)-dt); if(am>14 && !air && W.cd<=0){ W.cd=0.35; W.vz+=(Math.random()-.5)*1.6; W.vx+=0.9; if(sp>2.6) riskEvent(c,_tmp.x,_tmp.z,Math.min(1.5,am/22)); } // phanh gấp / đổi hướng: loạng choạng
   W.ph+=dt; const idle=(1-run)*0.025; // đứng yên vẫn đung đưa nhẹ
   const kS=95, dS=c.swing?13:6.5, h=Math.min(dt,0.033);
   W.vx+=((tx+Math.sin(W.ph*1.7)*idle)-W.x)*kS*h - W.vx*dS*h; W.x+=W.vx*h;
   W.vz+=((tz+Math.sin(W.ph*1.3+1)*idle*1.4)-W.z)*kS*h - W.vz*dS*h; W.z+=W.vz*h;
   c.lean.x=clamp(W.x,-0.45,0.55); c.lean.z=clamp(W.z,-0.4,0.4);
+  if(c.fall){ const f=c.fall, k= f.t<f.down? Math.sin(f.t/f.down*Math.PI/2) : 1-clamp((f.t-f.down)/(f.dur-f.down),0,1), e=k*k*(3-2*k), big=f.kind==='fall'?1:0.35;
+    const fx=f.dx*co-f.dz*s, fz=f.dx*s+f.dz*co; // hướng ngã theo quán tính, đổi sang hệ toạ độ nhân vật
+    c.lean.x+= e*big*(0.95*Math.max(0.35,fz)+0.15); c.lean.z+= -e*big*0.6*fx; c.fallK=e*big; } else c.fallK=0;
   // đầu lắc lư trễ nhịp theo thân
   W.hvx+=(-W.vx*0.09-W.hx)*120*h - W.hvx*7*h; W.hx+=W.hvx*h; W.hvz+=(-W.vz*0.11-W.hz)*120*h - W.hvz*7*h; W.hz+=W.hvz*h;
   // vung vợt: xoay thân
@@ -1201,7 +1207,7 @@ function emote(c,e,dur=1.4){ c.emote=e; c.emoteT=dur; }
 const RUN=5.0;
 function moveChar(c, ix, iz, dt, maxSp=RUN){
   const l=Math.hypot(ix,iz); if(l>1){ix/=l;iz/=l;}
-  const air=c.y>0.02, tx=ix*maxSp, tz=iz*maxSp;
+  const air=c.y>0.02, fs=fallSpeed(c), tx=ix*maxSp*fs, tz=iz*maxSp*fs;
   const acc=air?4:(l>0.05?20:26);
   const dx=tx-c.vel.x, dz=tz-c.vel.z, dl=Math.hypot(dx,dz), m=Math.min(dl,acc*dt);
   if(dl>1e-5){ c.vel.x+=dx/dl*m; c.vel.z+=dz/dl*m; }
@@ -1213,9 +1219,21 @@ function moveChar(c, ix, iz, dt, maxSp=RUN){
   c.g.position.x=clamp(c.g.position.x,-3.9,3.9);
   // nhảy
   if(c.jumpPrep>0){ c.jumpPrep-=dt; if(c.jumpPrep<=0){ c.vy=5.2; c.y=0.001; AM.sfx('jump',{x:c.g.position.x,z:c.g.position.z}); } }
-  if(c.y>0){ c.vy-=15*dt; c.y+=c.vy*dt; if(c.y<=0){ c.y=0; c.vy=0; c.land=0.25; if(c.wob){ c.wob.vx+=2.2; c.wob.vz+=(Math.random()-.5)*2.5; } AM.sfx('land',{x:c.g.position.x,z:c.g.position.z}); } }
+  if(c.y>0){ c.vy-=15*dt; c.y+=c.vy*dt; if(c.y<=0){ const sp=Math.hypot(c.vel.x,c.vel.z); c.y=0; c.vy=0; c.land=0.25; if(c.wob){ c.wob.vx+=2.2; c.wob.vz+=(Math.random()-.5)*2.5; } AM.sfx('land',{x:c.g.position.x,z:c.g.position.z}); riskEvent(c,c.vel.x||(Math.random()-.5),c.vel.z||-c.side,0.8+Math.min(1,sp/3)); } }
 }
-function doJump(c){ if(c.y<=0 && c.jumpPrep<=0){ c.jumpPrep=0.07; return true; } return false; }
+// MẤT THĂNG BẰNG / TÉ (V2.3): chỉ host quyết định, theo SỰ KIỆN rủi ro (không theo frame), cooldown 15 s mỗi người
+// NORMAL -> STUMBLE|FALL -> RECOVERY -> READY. Stumble: chậm lại 0.5 s. Fall: khuỵu xuống chống tay ~0.55 s + đứng dậy ~0.6 s, khoá đánh/chạy lúc đầu.
+const FALL_P={stumble:0.03, fall:0.012}, FALL_CD=15;
+function riskEvent(c,dirX,dirZ,sev){ if(net.mode==='guest'||opts.fall===false||S.state!=='rally'||c.fall) return; if(serverChar()===c && S.isServe) return;
+  if(S.simT-(c.fallLast??-99)<FALL_CD) return; const r=Math.random(); const pf=FALL_P.fall*sev, ps=FALL_P.stumble*sev;
+  if(r<pf) startFall(c,'fall',dirX,dirZ); else if(r<pf+ps) startFall(c,'stumble',dirX,dirZ); }
+function startFall(c,kind,dx,dz){ const l=Math.hypot(dx,dz)||1; c.fallLast=S.simT;
+  c.fall={kind,t:0,dur:kind==='fall'?1.15:0.5,down:kind==='fall'?0.55:0.2,dx:dx/l,dz:dz/l,lock:kind==='fall'?0.75:0}; c.pendingHit=null;
+  if(kind==='fall'){ c.swing=null; ev({k:'fall',w:slotOf(c),kind,dx:+(dx/l).toFixed(2),dz:+(dz/l).toFixed(2)}); } else ev({k:'fall',w:slotOf(c),kind,dx:+(dx/l).toFixed(2),dz:+(dz/l).toFixed(2)});
+}
+function fallTick(dt){ for(const c of chars()){ const f=c.fall; if(!f) continue; f.t+=dt; f.lock=Math.max(0,f.lock-dt); if(f.t>=f.dur || S.state==='auto_pos' || S.state==='serve_ready') c.fall=null; } }
+function fallSpeed(c){ const f=c.fall; if(!f) return 1; if(f.kind==='stumble') return 0.55; return f.t<f.down?0.1:0.45; }
+function doJump(c){ if(c.fall && c.fall.lock>0) return false; if(c.y<=0 && c.jumpPrep<=0){ c.jumpPrep=0.07; return true; } return false; }
 function faceYaw(c,target,dt,k=10){ let d=target-c.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); c.g.rotation.y+=d*Math.min(1,dt*k); }
 
 // ================= GAME STATE =================
@@ -1234,6 +1252,8 @@ function applyEv(e){ switch(e.k){
   case 'voice': AM.cmt(e.txt,true); break;
   case 'cmt': AM.cmt(Array.isArray(e.txt)?e.txt.filter(x=>Array.isArray(x)).map(([w,t])=>[w==='f'?'f':'m',String(t).slice(0,140)]):String(e.txt).slice(0,140),!!e.p); break;
   case 'emote': emote(byId(e.w),e.n,e.d); break;
+  case 'fall': { const c=slotChar(e.w|0); if(c){ if(net.mode==='guest') c.fall={kind:e.kind,t:0,dur:e.kind==='fall'?1.15:0.5,down:e.kind==='fall'?0.55:0.2,dx:+e.dx||0,dz:+e.dz||0,lock:e.kind==='fall'?0.75:0};
+      AM.sfx(e.kind==='fall'?'land':'step',{x:c.g.position.x,z:c.g.position.z,squeak:true}); if(e.kind==='fall'){ setTimeout(()=>AM.sfx('land',{x:c.g.position.x,z:c.g.position.z,p:0.7}),180); AM.crowd('ooh',0.6); } } break; }
   case 'swing': { const c=slotChar(e.w); if(net.mode==='guest'){ if(!(c.swing && c.swing.t<0.25)) { c.swing=null; startSwing(c,e.kind,e.type,new THREE.Vector3().fromArray(e.tg)); c.swing.fixed=false; } } break; }
   case 'burst': burst(new THREE.Vector3().fromArray(e.p),e.b); if(e.b){ S.shake=0.3; } break;
 } }
@@ -1449,15 +1469,18 @@ function endGame(winner,w,l){
 // ================= PHYSICS STEP (host / offline) =================
 const _s0=new THREE.Vector3(), _r0=new THREE.Vector3(), _r1=new THREE.Vector3(), _d0=new THREE.Vector3(), _d1=new THREE.Vector3(), _seg=new THREE.Vector3();
 const R_HIT=0.17;
+// HỖ TRỢ NGƯỜI MỚI (V2.3) theo độ khó: win = nới cửa sổ tiếp xúc, tol = nới bán kính mặt vợt, buf = giữ lệnh đánh chờ cầu vào tầm (giây)
+const ASSIST=[{win:1.2,tol:1.10,buf:0.12},{win:1.12,tol:1.06,buf:0.10},{win:1.0,tol:1.0,buf:0.06}];
+const assist=()=>ASSIST[S.diff|0]||ASSIST[1];
 function segDistOrigin(a,b){ _seg.subVectors(b,a); const l2=_seg.lengthSq(); let t=l2>0?clamp(-a.dot(_seg)/l2,0,1):0; return Math.hypot(a.x+_seg.x*t,a.y+_seg.y*t,a.z+_seg.z*t); }
 function racketContact(c,f0,f1){ // swept: chuyển động tương đối cầu so với mặt vợt trong 1 bước
   const sw=c.swing; if(!sw||sw.hitDone) return false;
-  if(sw.t<sw.tc-0.14 || sw.t>sw.tc+0.12) return false;
+  const A_=sw.human?assist():ASSIST[2]; if(sw.t<sw.tc-0.14*A_.win || sw.t>sw.tc+0.12*A_.win) return false;
   if(S.lastHitter===who(c)) return false;
   if(S.state==='rally' && Math.sign(S.pos.z)!==c.side && Math.abs(S.pos.z)>0.15) return false; // không với qua lưới
   _r0.lerpVectors(c.rkPrev,c.rkCur,f0); _r1.lerpVectors(c.rkPrev,c.rkCur,f1);
   _d0.subVectors(_s0,_r0); _d1.subVectors(S.pos,_r1);
-  return segDistOrigin(_d0,_d1)<R_HIT;
+  return segDistOrigin(_d0,_d1)<R_HIT*A_.tol;
 }
 function bodyHit(c){ const p=c.g.position, y=S.pos.y-c.y; if(y<0.1||y>1.75) return false; return Math.hypot(S.pos.x-p.x,S.pos.z-p.z)<0.2; }
 // ---- cầu "chết": sau khi chạm sàn / người / lưới vẫn rơi, nảy nhẹ, lăn rồi nằm nghiêng
@@ -1501,6 +1524,11 @@ function landed(){
 
 // ================= INPUT =================
 const keys={}; let jumpQueued=false;
+// BINDING THEO ACTION (V2.3): mũi tên di chuyển, D/S/A = 3 cú đánh (thay F/G/H cũ), Space = nhảy (duy nhất)
+const KEYMAP={ MOVE_UP:['ArrowUp'], MOVE_DOWN:['ArrowDown'], MOVE_LEFT:['ArrowLeft'], MOVE_RIGHT:['ArrowRight'], SHOT_1:['KeyD'], SHOT_2:['KeyS'], SHOT_3:['KeyA'], JUMP:['Space'] };
+const SHOT_KIND={SHOT_1:'auto',SHOT_2:'drop',SHOT_3:'lob'};
+const actionOf=code=>{ for(const a in KEYMAP) if(KEYMAP[a].includes(code)) return a; return null; };
+const held=a=>KEYMAP[a].some(k=>keys[k]);
 addEventListener('keydown',e=>{
   if(e.code==='F3'){ e.preventDefault(); toggleDebug(); return; }
   if(e.target.tagName==='INPUT') return; keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
@@ -1508,8 +1536,8 @@ addEventListener('keydown',e=>{
   if(custOpen) return;
   if(e.code==='KeyP'||e.code==='Escape'){ togglePause(); return; } if(e.code==='KeyR'){ resetMatch(); return; } if(e.code==='KeyC'){ setWide(!opts.wide); return; }
   if(S.paused) return;
-  if(e.code==='KeyF') beginCharge('auto'); if(e.code==='KeyG') beginCharge('drop'); if(e.code==='KeyH') beginCharge('lob'); if((e.code==='KeyD'||e.code==='Space') && !e.repeat) tryJump(); });
-addEventListener('keyup',e=>{ keys[e.code]=false; if((e.code==='KeyF'&&charge&&charge.kind==='auto')||(e.code==='KeyG'&&charge&&charge.kind==='drop')||(e.code==='KeyH'&&charge&&charge.kind==='lob')) releaseCharge(); });
+  const act=actionOf(e.code); if(SHOT_KIND[act]) beginCharge(SHOT_KIND[act]); else if(act==='JUMP') tryJump(); });
+addEventListener('keyup',e=>{ keys[e.code]=false; const act=actionOf(e.code); if(charge && SHOT_KIND[act]===charge.kind) releaseCharge(); });
 // ---- thanh lực: giữ F/G để tích lực, thả ra để vung. Lực chạy lên rồi xuống; vùng 66–90% là "chuẩn"
 let charge=null, powShowT=0, lastPow=0;
 const powEl=document.getElementById('power'), powFill=document.getElementById('powFill'), powTxt=document.getElementById('powTxt');
@@ -1521,7 +1549,7 @@ function beginCharge(kind){ if(!inGame()||S.paused||charge) return; charge={kind
 function releaseCharge(){ if(!charge) return; const p=chargeVal(), k=charge.kind; charge=null; lastPow=p; powShowT=0.6; tryHit(k,p); }
 function updatePowerUI(dt){ if(charge){ const p=chargeVal(); powEl.style.display='block'; powFill.style.width=(p*100)+'%'; powTxt.textContent=(p>=SWEET_LO&&p<=SWEET_HI?'CHUẨN! ':'LỰC ')+Math.round(p*100)+'%'; }
   else if(powShowT>0){ powShowT-=dt; powFill.style.width=(lastPow*100)+'%'; if(powShowT<=0) powEl.style.display='none'; } else powEl.style.display='none'; }
-addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; if(charge) charge=null; });
 function tryHit(kind,power=0.6){
   if(!inGame()||S.paused) return;
   const me=myChar();
@@ -1531,8 +1559,17 @@ function tryHit(kind,power=0.6){
 function humanHit(c,kind,power=0.6){
   if(S.state==='serve_ready' && serverChar()===c){ startServe(kind,power); return; }
   if(S.state!=='rally') return;
-  if(startSwing(c,kind,undefined,undefined,power)) ev({k:'swing',w:slotOf(c),kind,type:c.swing.type,tg:c.swing.target.toArray()});
+  // input buffer: cầu còn chưa tới tầm thì giữ lệnh tối đa assist().buf giây rồi mới vung (không tự đánh khi không bấm)
+  const tc=SW_DEF[classifySwing(c,predictAt(0.17),null)].tc, ta=arriveTime(c);
+  if(ta!==null && ta-tc>0.01 && ta-tc<=assist().buf){ c.pendingHit={kind,power,at:S.simT+(ta-tc)}; return; }
+  swingNow(c,kind,power);
 }
+function swingNow(c,kind,power){ c.pendingHit=null; if(c.fall && c.fall.lock>0) return; if(startSwing(c,kind,undefined,undefined,power)){ c.swing.human=true; ev({k:'swing',w:slotOf(c),kind,type:c.swing.type,tg:c.swing.target.toArray()}); } }
+const _ap=new THREE.Vector3(), _av=new THREE.Vector3();
+function arriveTime(c){ // thời điểm cầu vào vùng với tay của nhân vật (vai ~1.3 m, tầm ~1.05 m)
+  _ap.copy(S.pos); _av.copy(S.vel); const px=c.g.position.x, pz=c.g.position.z, sy=1.3+c.y;
+  for(let t=0;t<1.2;t+=PHYS_DT){ if(Math.hypot(_ap.x-px,_ap.y-sy,_ap.z-pz)<1.05) return t; stepPhys(_ap,_av,PHYS_DT); if(_ap.y<0.05) return null; } return null; }
+function pendingTick(){ for(const c of chars()){ const h=c.pendingHit; if(!h) continue; if(S.state!=='rally'){ c.pendingHit=null; continue; } if(S.simT>=h.at) swingNow(c,h.kind,h.power); } }
 function tryJump(){ if(!inGame()||S.paused) return; if(S.state!=='rally') return; if(net.mode==='guest'){ send({t:'jump'}); return; } doJump(P); }
 const touch={x:0,y:0};
 if('ontouchstart' in window){ document.getElementById('touch').style.display='block'; document.getElementById('hint').style.display='none';
@@ -1544,8 +1581,8 @@ if('ontouchstart' in window){ document.getElementById('touch').style.display='bl
   for(const id of ['tHit','tDrop','tLob']) document.getElementById(id).addEventListener('touchend',e=>{e.preventDefault();releaseCharge();},{passive:false});
 }
 function inputNow(){ let ix=0, iz=0;
-  if(keys.ArrowLeft) ix-=1; if(keys.ArrowRight) ix+=1;
-  if(keys.KeyW||keys.ArrowUp) iz-=1; if(keys.KeyS||keys.ArrowDown) iz+=1;
+  if(held('MOVE_LEFT')) ix-=1; if(held('MOVE_RIGHT')) ix+=1;
+  if(held('MOVE_UP')) iz-=1; if(held('MOVE_DOWN')) iz+=1;
   return [ix+touch.x, iz+touch.y]; }
 
 // ================= UI: menu / pause / settings / customize =================
@@ -1603,7 +1640,7 @@ function showOverlay(title,sub){ document.getElementById('ovTitle').textContent=
   overlay.style.display='flex'; }
 
 // ---- settings
-const opts={markHard:false, wide:false, hq:true};
+const opts={markHard:false, wide:false, hq:true, path:true, marker:true, fall:true};
 try{ Object.assign(opts,JSON.parse(localStorage.getItem('clpp_opts')||'{}')); }catch(e){}
 const saveOpts=()=>{ try{ localStorage.setItem('clpp_opts',JSON.stringify(opts)); }catch(e){} };
 const SL=[['master','Tổng'],['music','Nhạc nền'],['sfx','Hiệu ứng'],['crowd','Khán giả'],['ambient','Môi trường'],['voice','Giọng nói']];
@@ -1612,6 +1649,7 @@ for(const [k,lab] of SL){ const row=document.createElement('div'); row.className
   r.oninput=()=>{ AM.vol[k]=r.value/100; o.textContent=r.value; AM.apply(); AM.save(); }; row.append(l,r,o); slBox.appendChild(row); }
 const ckMute=document.getElementById('ckMute'), ckVoice=document.getElementById('ckVoice'), ckMarkHard=document.getElementById('ckMarkHard'), ckWide=document.getElementById('ckWide'), ckHQ=document.getElementById('ckHQ');
 ckMute.checked=AM.muted; ckVoice.checked=AM.voiceOn; ckMarkHard.checked=opts.markHard; ckWide.checked=opts.wide; ckHQ.checked=opts.hq;
+for(const [id,k] of [['ckMarker','marker'],['ckPath','path'],['ckFall','fall']]){ const e=document.getElementById(id); e.checked=opts[k]!==false; e.onchange=()=>{ opts[k]=e.checked; saveOpts(); if(net.mode==='host') send({t:'fallopt',v:opts.fall}); }; }
 ckMute.onchange=()=>{ AM.muted=ckMute.checked; AM.apply(); AM.save(); if(AM.muted&&window.speechSynthesis) speechSynthesis.cancel(); };
 ckVoice.onchange=()=>{ AM.voiceOn=ckVoice.checked; AM.save(); };
 ckMarkHard.onchange=()=>{ opts.markHard=ckMarkHard.checked; saveOpts(); };
@@ -1800,6 +1838,16 @@ const camTarget=new THREE.Vector3(), camLook=new THREE.Vector3(0,1,0);
 let dbgOn=false; const dbgEl=document.getElementById('dbg');
 function toggleDebug(){ dbgOn=!dbgOn; dbgEl.style.display=dbgOn?'block':'none'; dbgGroup.visible=dbgOn; }
 let fpsA=60;
+// ĐƯỜNG QUỸ ĐẠO DỰ BÁO (V2.3): chấm nhỏ từ cầu tới điểm rơi, cùng stepPhys (có lưới), buffer cố định, không tạo collider
+const PATH_N=240, pathPos=new Float32Array(PATH_N*3), pathGeo=new THREE.BufferGeometry(); pathGeo.setAttribute('position',new THREE.BufferAttribute(pathPos,3));
+const pathMat=new THREE.PointsMaterial({color:0xfff2a8,size:0.09,transparent:true,opacity:0.8,depthWrite:false});
+const pathDots=new THREE.Points(pathGeo,pathMat); pathDots.frustumCulled=false; pathDots.visible=false; scene.add(pathDots);
+const _qp=new THREE.Vector3(), _qv=new THREE.Vector3();
+function updatePath(show){ if(!show){ pathDots.visible=false; return null; } _qp.copy(S.pos); _qv.copy(S.vel); let n=0, k=0, land=null;
+  for(let t=0;t<4.5 && n<PATH_N;t+=PHYS_DT){ stepPhys(_qp,_qv,PHYS_DT); k++; if(_qp.y<=0.02){ land={x:_qp.x,z:_qp.z,t}; pathPos[n*3]=_qp.x; pathPos[n*3+1]=0.03; pathPos[n*3+2]=_qp.z; n++; break; }
+    if(k%4===0){ pathPos[n*3]=_qp.x; pathPos[n*3+1]=_qp.y; pathPos[n*3+2]=_qp.z; n++; } }
+  if(!land){ pathDots.visible=false; return null; }
+  pathGeo.setDrawRange(0,n); pathGeo.attributes.position.needsUpdate=true; pathDots.visible=true; pathMat.opacity=0.55+0.25*Math.min(1,land.t); return land; }
 function markerVisible(){ if(S.diff===2) return opts.markHard; return true; }
 function visuals(dt){
   const me=myId(), mc=myChar(), f=window.__camFlip?-mc.side:mc.side;
@@ -1812,7 +1860,8 @@ function visuals(dt){
   shadowBlob.position.set(S.pos.x,0.025,S.pos.z); shadowBlob.scale.setScalar(1+S.pos.y*0.15); shadowBlob.material.opacity=0.32-Math.min(0.2,S.pos.y*0.04);
   // vòng điểm rơi: vàng khi đang dự đoán, xanh khi trong sân, đỏ khi ra ngoài
   const incoming = S.inFlight && S.state==='rally' && S.lastHitter && S.lastHitter!==me;
-  if(incoming && markerVisible()){ const l=predictLanding(S.pos,S.vel);
+  const pl=updatePath(incoming && opts.path!==false && S.diff!==2 || incoming && opts.path!==false && opts.markHard);
+  if(incoming && markerVisible() && opts.marker!==false){ const l=pl||predictLanding(S.pos,S.vel);
     if(l){ marker.visible=true; marker.position.x=l.x; marker.position.z=l.z;
       const serveOk = !S.isServe || (Math.abs(l.z)>=1.98 && Math.abs(l.z)<=serveLong() && l.x*S.boxSign>=0);
       const inside=Math.abs(l.x)<=courtW() && Math.abs(l.z)<=hl && serveOk && Math.sign(l.z)===-byId(S.lastHitter).side;
@@ -1854,7 +1903,7 @@ function updateDebug(dt){
 // ================= UPDATE =================
 const clock=new THREE.Clock(); let T=0;
 function hostUpdate(dt){
-  S.simT+=dt;
+  S.simT+=dt; pendingTick(); fallTick(dt);
   const [ix,iz]=inputNow();
   const canMove = S.state==='rally'||S.state==='point_end'||S.state==='serve_ready';
   // trạng thái tự động
@@ -1911,10 +1960,10 @@ function loop(){
   if(S.hitStop>0){ S.hitStop-=dt; dt*=0.15; }
   if(custOpen){ renderPreview(dt); return; }
   if(S.state==='title') titleUpdate(dt);
-  else if(!S.paused){ if(net.mode==='guest') guestUpdate(dt); else hostUpdate(dt); visuals(dt); }
+  else if(!S.paused){ if(net.mode==='guest'){ guestUpdate(dt); fallTick(dt); } else hostUpdate(dt); visuals(dt); }
   optimizeTick(); adaptiveRes(); renderer.render(scene,camera);
 }
-window.__g={AM,scene,camera,S,get P(){return P},get A(){return A},keys,humanHit,classifySwing,SW_DEF,stepPhys,PHYS_DT};
+window.__g={startFall,ASSIST,opts,riskEvent,AM,scene,camera,S,get P(){return P},get A(){return A},keys,humanHit,classifySwing,SW_DEF,stepPhys,PHYS_DT};
 AM.music('menu');
 if(location.hash==='#debug') toggleDebug();
 loop();
