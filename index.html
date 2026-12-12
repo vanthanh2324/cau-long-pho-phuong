@@ -1285,7 +1285,7 @@ function faceYaw(c,target,dt,k=10){ let d=target-c.g.rotation.y; d=Math.atan2(Ma
 // ================= GAME STATE =================
 const S={state:'title', server:'player', score:{player:0,ai:0}, pos:new THREE.Vector3(), vel:new THREE.Vector3(), lastHitter:null, crossed:false, isServe:false, boxSign:1, paused:false, interval:false, diff:1, timer:0, shake:0, hitStop:0,
   acc:0, simT:0, rally:0, lastPred:null, lastLand:null, lastErr:null, contacts:0, inFlight:false, serveAt:0};
-const DIFF=[{speed:3.7,react:0.38,err:0.13,smash:0.25,leave:0.2,name:'Dễ'},{speed:4.4,react:0.24,err:0.07,smash:0.45,leave:0.6,name:'Vừa'},{speed:5.0,react:0.13,err:0.03,smash:0.7,leave:0.9,name:'Khó'}];
+const DIFF=[{speed:3.3,react:0.46,err:0.17,smash:0.15,leave:0.15,name:'Dễ'},{speed:4.0,react:0.3,err:0.1,smash:0.33,leave:0.45,name:'Vừa'},{speed:4.7,react:0.17,err:0.05,smash:0.58,leave:0.8,name:'Khó'}]; // giảm nhẹ cả 3 mức sau playtest
 const msgEl=document.getElementById('msg'), serveHint=document.getElementById('serveHint');
 const net={mode:'ai', peer:null, conn:null, conns:[], slot:0, max:2, humans:new Set([0]), inp:{}, names:{}, rIx:0, rIz:0, sendT:0, evId:0, seen:new Set(), seenQ:[], remoteSkin:null, remoteName:null};
 function sendTo(c,m){ if(c && c.open) try{ c.send(m); }catch(e){} }
@@ -1516,7 +1516,7 @@ function endGame(winner,w,l){
 const _s0=new THREE.Vector3(), _r0=new THREE.Vector3(), _r1=new THREE.Vector3(), _d0=new THREE.Vector3(), _d1=new THREE.Vector3(), _seg=new THREE.Vector3();
 const R_HIT=0.17;
 // HỖ TRỢ NGƯỜI MỚI (V2.3) theo độ khó: win = nới cửa sổ tiếp xúc, tol = nới bán kính mặt vợt, buf = giữ lệnh đánh chờ cầu vào tầm (giây)
-const ASSIST=[{win:1.2,tol:1.10,buf:0.12},{win:1.12,tol:1.06,buf:0.10},{win:1.0,tol:1.0,buf:0.06}];
+const ASSIST=[{win:1.4,tol:1.22,buf:0.16},{win:1.28,tol:1.15,buf:0.14},{win:1.1,tol:1.05,buf:0.08}]; // nới thêm sau playtest (bắt điểm đánh dễ hơn)
 const assist=()=>ASSIST[S.diff|0]||ASSIST[1];
 function segDistOrigin(a,b){ _seg.subVectors(b,a); const l2=_seg.lengthSq(); let t=l2>0?clamp(-a.dot(_seg)/l2,0,1):0; return Math.hypot(a.x+_seg.x*t,a.y+_seg.y*t,a.z+_seg.z*t); }
 function racketContact(c,f0,f1){ // swept: chuyển động tương đối cầu so với mặt vợt trong 1 bước
