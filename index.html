@@ -98,12 +98,12 @@
   <div id="vs">VS</div>
   <div class="score a"><span id="sa">0</span><small id="la">MÁY</small></div>
 </div>
-<div id="topbtns"><span id="roomChip" class="onl" title="Mã phòng – bôi đen hoặc bấm 📋 để sao chép">Mã <span id="roomChipCode" class="roomCode"></span><button id="roomChipCopy" tabindex="-1" title="Sao chép mã phòng">📋</button></span><button id="bPause" title="Tạm dừng (P / Esc)">⏸</button><button id="bReset" title="Chơi lại (R)">↻</button><button id="bSet" title="Cài đặt">⚙</button><button id="bMic" class="onl" title="Bật/tắt mic (M)">🎤</button><button id="bChat" class="onl" title="Chat (Enter)">💬</button></div>
+<div id="topbtns"><span id="roomChip" class="onl" title="Mã phòng – bôi đen hoặc bấm 📋 để sao chép">Mã <span id="roomChipCode" class="roomCode"></span><button id="roomChipCopy" tabindex="-1" title="Sao chép mã phòng">📋</button></span><button id="bPause" title="Tạm dừng (P / Esc)">⏸</button><button id="bSet" title="Cài đặt">⚙</button><button id="bMic" class="onl" title="Bật/tắt mic (M)">🎤</button><button id="bChat" class="onl" title="Chat (Enter)">💬</button></div>
 <div id="chatLog"></div><div id="cmtCap"></div><input id="chatIn" maxlength="80" placeholder="Nhắn gì đó rồi Enter..." autocomplete="off">
 <button id="audioUnlock">🔇 Bật âm thanh</button>
 <div id="msg"></div>
 <div id="serveHint">Lượt bạn giao · giữ/thả <kbd>D</kbd> cầu cao · <kbd>S</kbd> cầu ngắn</div>
-<div id="hint"><kbd>←↑↓→</kbd> chạy (giữ <kbd>E</kbd> chạy nhanh) · giữ <kbd>D</kbd> (mạnh/đập) · <kbd>S</kbd> (nhẹ/bỏ nhỏ) · <kbd>A</kbd> (lốp cao) để tích lực, thả ra để đánh · <kbd>Space</kbd> nhảy (nhảy + <kbd>D</kbd> = NHẢY ĐẬP) · <kbd>P</kbd> dừng · <kbd>R</kbd> chơi lại · <kbd>C</kbd> góc rộng</div>
+<div id="hint"><kbd>←↑↓→</kbd> chạy (giữ <kbd>E</kbd> chạy nhanh) · giữ <kbd>D</kbd> (mạnh/đập) · <kbd>S</kbd> (nhẹ/bỏ nhỏ) · <kbd>A</kbd> (lốp cao) để tích lực, thả ra để đánh · <kbd>Space</kbd> nhảy (nhảy + <kbd>D</kbd> = NHẢY ĐẬP) · <kbd>P</kbd> dừng · <kbd>C</kbd> góc rộng</div>
 <div id="dbg"></div>
 <div id="cfm" class="ov" role="dialog" aria-modal="true"><div class="card" style="max-width:420px"><h1 style="font-size:24px">↻ Chơi lại?</h1><p id="cfmTxt"></p>
   <button class="btn gray" id="cfmNo">HỦY</button> <button class="btn blue" id="cfmOk">CHƠI LẠI</button></div></div>
@@ -1267,7 +1267,17 @@ function startFall(c,kind,dx,dz){ const l=Math.hypot(dx,dz)||1; c.fallLast=S.sim
   c.fall={kind,t:0,dur:kind==='fall'?1.15:0.5,down:kind==='fall'?0.55:0.2,dx:dx/l,dz:dz/l,lock:kind==='fall'?0.75:0}; c.pendingHit=null;
   if(kind==='fall'){ c.swing=null; ev({k:'fall',w:slotOf(c),kind,dx:+(dx/l).toFixed(2),dz:+(dz/l).toFixed(2)}); } else ev({k:'fall',w:slotOf(c),kind,dx:+(dx/l).toFixed(2),dz:+(dz/l).toFixed(2)});
 }
-function fallTick(dt){ for(const c of chars()){ const f=c.fall; if(!f) continue; f.t+=dt; f.lock=Math.max(0,f.lock-dt); if(f.t>=f.dur || S.state==='auto_pos' || S.state==='serve_ready') c.fall=null; } }
+// CHẠY NƯỚC RÚT QUÁ LÂU (giữ E): sau 2.5 s liên tục bắt đầu mệt, cứ mỗi 0.5 s có xác suất loạng choạng tăng dần; quá 4.5 s có thể té hẳn.
+// Chỉ host quyết định (dựa trên tốc độ thực), tôn trọng tuỳ chọn tắt té ngã, chỉ trong pha cầu. Thả E nghỉ là hồi sức nhanh.
+const SPRINT_SAFE=2.5, SPRINT_FALL=4.5;
+function sprintTick(dt){ for(const c of chars()){ const sp=Math.hypot(c.vel.x,c.vel.z), on=sp>5.15 && c.y<0.02 && !c.fall && S.state==='rally';
+    if(on) c.sprT=(c.sprT||0)+dt; else c.sprT=Math.max(0,(c.sprT||0)-dt*2.5);
+    if(c===myChar() && on && c.sprT>SPRINT_SAFE && !c.sprWarn){ c.sprWarn=1; say('🥵 Chạy nhanh lâu quá – thả E nghỉ kẻo té!',1.4); } if(c.sprT<0.5) c.sprWarn=0;
+    if(net.mode==='guest'||opts.fall===false||!on||c.sprT<SPRINT_SAFE) continue;
+    c.sprChk=(c.sprChk||0)+dt; if(c.sprChk<0.5) continue; c.sprChk=0; if(S.simT-(c.fallLast??-99)<4) continue;
+    const over=c.sprT-SPRINT_SAFE, p=Math.min(0.35,0.05+over*0.06), r=Math.random();
+    if(r<p){ const fall=c.sprT>SPRINT_FALL && Math.random()<0.5; startFall(c,fall?'fall':'stumble',c.vel.x,c.vel.z); c.sprT=fall?0:c.sprT*0.4; } } }
+function fallTick(dt){ sprintTick(dt); for(const c of chars()){ const f=c.fall; if(!f) continue; f.t+=dt; f.lock=Math.max(0,f.lock-dt); if(f.t>=f.dur || S.state==='auto_pos' || S.state==='serve_ready') c.fall=null; } }
 function fallSpeed(c){ const f=c.fall; if(!f) return 1; if(f.kind==='stumble') return 0.55; return f.t<f.down?0.1:0.45; }
 function doJump(c){ if(c.fall && c.fall.lock>0) return false; if(c.y<=0 && c.jumpPrep<=0){ c.jumpPrep=0.07; return true; } return false; }
 function faceYaw(c,target,dt,k=10){ let d=target-c.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); c.g.rotation.y+=d*Math.min(1,dt*k); }
@@ -1571,8 +1581,8 @@ addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return; if(e.target.tagName==='INPUT') return; if(e.target.tagName==='BUTTON' && (e.code==='Space'||e.code==='Enter')) e.preventDefault(); keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
   if(e.repeat) return;
   if(custOpen) return;
-  if(cfm.open) { if(e.code==='KeyP'||e.code==='KeyR') return; }
-  else if(e.code==='KeyP'||e.code==='Escape'){ togglePause(); return; } if(e.code==='KeyR'){ resetMatch(); return; } if(e.code==='KeyC'){ setWide(!opts.wide); return; }
+  if(cfm.open) { if(e.code==='KeyP') return; }
+  else if(e.code==='KeyP'||e.code==='Escape'){ togglePause(); return; } if(e.code==='KeyC'){ setWide(!opts.wide); return; }
   if(S.paused) return;
   const act=actionOf(e.code); if(SHOT_KIND[act]) beginCharge(SHOT_KIND[act]); else if(act==='JUMP') tryJump(); });
 addEventListener('keyup',e=>{ keys[e.code]=false; const act=actionOf(e.code); if(charge && SHOT_KIND[act]===charge.kind) releaseCharge(); });
@@ -1712,7 +1722,7 @@ function cfmClose(yes){ if(!cfm.open||cfm.done) return; cfm.done=true; cfm.open=
 function toMenu(){ setPaused(false); if(net.mode!=='ai'){ resetNet('Đã rời phòng.'); return; }
   S.state='title'; S.inFlight=false; topbtns.style.display='none'; document.getElementById('ovTitle').textContent='🏸 Cầu Lông Phố Phường'; document.getElementById('start').textContent='CHƠI VỚI MÁY'; document.getElementById('menuOnline').style.display=''; overlay.style.display='flex'; msgEl.textContent=''; AM.music('menu'); }
 document.getElementById('bPause').onclick=togglePause;
-document.getElementById('bReset').onclick=resetMatch;
+
 document.getElementById('pResume').onclick=togglePause;
 document.getElementById('pReset').onclick=resetMatch;
 document.getElementById('pMenu').onclick=toMenu;
