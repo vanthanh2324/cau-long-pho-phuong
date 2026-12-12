@@ -1808,6 +1808,9 @@ function aiTick(c,dt){
 
 // ---- POINT
 const CMT={
+  collide:['Ối ối, hai đồng đội tông nhau cái rầm! Phối hợp kiểu này thì đối thủ cười tít mắt!','Tai nạn giao thông ngay trên sân! Xin mời hai anh chị xuất trình giấy phép chạy!','Rầm! Đồng đội mà như kẻ thù, lao vào nhau không phanh!','Hai người cùng giành một quả, kết quả là cùng nằm sàn. Đẹp đôi ghê!'],
+  win_end:['Một! Chiến thắng xứng đáng, đánh như lên đồng!','Hai! Thắng rồi, tối nay khao cả phố trà đá nhé!','Ba! Cú chốt hạ quá đẹp, khán giả đứng hết dậy rồi kìa!','Bốn! Nhà vô địch phố phường đã lộ diện, xin một tràng pháo tay!'],
+  lose_end:['Một! Thua rồi nhưng không sao, về luyện thêm rồi phục thù!','Hai! Hôm nay vợt hơi lạ tay, mai đánh lại là biết liền!','Ba! Thua trận chứ không thua tinh thần, cái chính là vui!','Bốn! Thua keo này ta bày keo khác, hẹn ván sau nha!'],
   smash:['Đập như đóng cọc bê tông!','Cú đập này có mùi án mạng!','Ầm! Hàng xóm tưởng nổ bình ga!','Đập xong vợt bốc khói luôn kìa!','Cú này mà gửi chuyển phát nhanh cũng không kịp!','Ối giời ơi, cú đập như búa bổ!','Đập cái này xong chắc phải đền cái sàn!','Cầu bay nhanh hơn tốc độ đòi nợ!','Đối thủ chưa kịp chớp mắt, cầu đã nằm đất!',
     'Đập mạnh vậy, quả cầu chắc đang gọi cấp cứu!','Một cú đập, ba hộ dân giật mình!','Trời ơi, đập như thù lâu năm!','Cú này mà trúng mặt thì mai khỏi đi làm!','Bùm! Tôi nghe được tiếng cầu khóc!'],
   jumpsmash:['Bay người lên đập! Tưởng siêu nhân phố cổ!','Nhảy cao thế, tiền điện trên trần cũng thấy!','Nhảy lên như thằng em thấy cơm sườn!','Cất cánh! Đề nghị kiểm soát không lưu vào cuộc!',
@@ -1905,7 +1908,7 @@ function endGame(winner,w,l){
   document.getElementById('topbtns').style.display='none';
   const iWin = winner===myId();
   msgEl.textContent = iWin?'🏆 BẠN THẮNG! 🏆':(net.mode==='ai'?'😵 Máy thắng rồi!':'😵 Thua rồi!');
-  emote(byId(winner),'win',3); emote(other(byId(winner)),'sad',3); AM.crowd('win'); crowd.react('win'); AM.cmt(`Trận đấu kết thúc! ${tl(winner)} giành chiến thắng ${w} ${l}. Xin chúc mừng!`,true);
+  emote(byId(winner),'win',3); emote(other(byId(winner)),'sad',3); AM.crowd('win'); crowd.react('win'); AM.cmt(`Trận đấu kết thúc! ${tl(winner)} giành chiến thắng ${w} ${l}. Xin chúc mừng!`,true); setTimeout(()=>{ const t=pickCmt(iWin?'win_end':'lose_end'); if(t) AM.cmt(t,true); },3200);
   AM.music(iWin?'win':'lose'); AM.say(iWin?'Chúc mừng! Bạn thắng.':'Thua rồi. Cố lên nhé.');
   setTimeout(()=>showOverlay(iWin?'Bạn Thắng! 🎉':'Thua Rồi 😢',`Tỉ số ${w} - ${l}`),2200);
 }
@@ -2142,10 +2145,13 @@ document.getElementById('pResume').onclick=togglePause;
 document.getElementById('pReset').onclick=resetMatch;
 document.getElementById('pMenu').onclick=toMenu;
 const NPC_NAMES={'Anh Đô Vật':['Anh Đô Vật','Tèo Đô Vật','Big Tèo'],'Thằng Ù':['Thằng Ù','Ù Bụng Bự','Bé Ù'],'Chú Xe Ôm':['Chú Tư Xe Ôm','Chú Bảy','Bác Ba'],'Cô Bán Phở':['Cô Lan Phở','Chị Hoa','Cô Út'],
-  'Non La':['Chị Nón Lá','Cô Mai'],'Pho Phuong':['Bé Bông','Con Mèo'],'Neon Sports':['Linh Neon','Vy Vy'],'Retro Viet Nam':['Ông Sáu','Chú Hai'],'Street Player':['Tí Tóc Xù','Tuấn Hẻm'],'Pro Athlete':['Minh Pro','Khoa VĐV']};
+  'Non La':['Chị Nón Lá','Cô Mai'],'Pho Phuong':['Bé Bông','Con Mèo'],'Neon Sports':['Linh Neon','Vy Vy'],'Retro Viet Nam':['Ông Sáu','Chú Hai'],'Street Player':['Tí Tóc Xù','Tuấn Hẻm'],'Pro Athlete':['Minh Pro','Khoa VĐV'],
+  'Tuyển Thủ Quốc Gia':['Tuấn Tuyển','Hùng VĐV','Nam Đội Tuyển'],'Sinh Viên Bách Khoa':['Đức Bách Khoa','Long Mọt Sách','Hiếu IT'],'Chị Gym':['Chị Hằng Gym','Trang Cơ Bụng','Ngọc Gym'],
+  'Ông Ba Tập Thể Dục':['Ông Ba','Bác Tư Thể Dục','Ông Năm'],'Hot Girl Phố Cổ':['Thảo Phố Cổ','Linh Hot Girl','Ly Ly']};
+const NPC_FALLBACK=['Anh Tùng','Chị Thu','Bé Na','Chú Hải','Cô Hạnh','Thằng Bin','Con Mít','Anh Khánh'];
 function randomNPC(slot){ const keys=Object.keys(PRESETS), k=keys[Math.floor(Math.random()*keys.length)], sk=Object.assign({},PRESETS[k]);
   if(Math.random()<0.5) sk.shirt=CLOTH[Math.floor(Math.random()*CLOTH.length)]; if(Math.random()<0.3) sk.racket=CLOTH[Math.floor(Math.random()*CLOTH.length)];
-  const nl=NPC_NAMES[k]||['NPC']; const nm=nl[Math.floor(Math.random()*nl.length)]; setSlotChar(slot,sk,nm); return nm; }
+  const nl=NPC_NAMES[k]||NPC_FALLBACK; const nm=nl[Math.floor(Math.random()*nl.length)]; setSlotChar(slot,sk,nm); return nm; }
 function pickTeams(){ const mine=myTeam;
   if(net.mode==='guest') return; TEAM.player=mine||'Đội Nhà';
   if(net.mode==='ai'||net.coop) TEAM.ai=pick(OPP_TEAMS.filter(x=>x!==TEAM.ai)); else TEAM.ai=net.teamB||'Đội Khách'; }
@@ -2514,6 +2520,19 @@ function updateDebug(dt){
 
 // ================= UPDATE =================
 const clock=new THREE.Clock(); let T=0;
+// VA CHẠM NGƯỜI–NGƯỜI: hai người cùng phía sân không đứng/chạy xuyên qua nhau (thân coi là trụ tròn bán kính 0.26 m)
+const BODY_R=0.26;
+function separateChars(dt){ const cs=chars();
+  for(let i=0;i<cs.length;i++) for(let j=i+1;j<cs.length;j++){ const a=cs[i], b=cs[j]; if(a.side!==b.side) continue;
+    const pa=a.g.position, pb=b.g.position; let dx=pb.x-pa.x, dz=pb.z-pa.z, d=Math.hypot(dx,dz); const min=BODY_R*2; if(d>=min) continue;
+    if(d<1e-4){ dx=1; dz=0; d=1; } const nx=dx/d, nz=dz/d, push=(min-d)/2;
+    pa.x-=nx*push; pa.z-=nz*push; pb.x+=nx*push; pb.z+=nz*push;
+    const closing=(a.vel.x-b.vel.x)*nx+(a.vel.z-b.vel.z)*nz; // tốc độ lao vào nhau
+    if(closing>3.2 && net.mode!=='guest' && opts.fall!==false && S.state==='rally' && !a.fall && !b.fall){ // đang tăng tốc mà tông nhau -> vấp/té
+      const kind=closing>RUN_H*0.95?'fall':'stumble'; startFall(a,kind,-nx,-nz); startFall(b,kind,nx,nz);
+      ev({k:'sfx',n:'land',x:(pa.x+pb.x)/2,z:(pa.z+pb.z)/2}); if(kind==='fall') setTimeout(()=>cmt('collide',1),250); }
+    for(const [c,s_] of [[a,-1],[b,1]]){ const vn=c.vel.x*nx+c.vel.z*nz; if(vn*s_<0){ c.vel.x-=vn*nx; c.vel.z-=vn*nz; } } // bỏ phần vận tốc lao vào nhau
+    for(const c of [a,b]){ const zmin=c.side>0?0.45:-7.8, zmax=c.side>0?7.8:-0.45; c.g.position.z=clamp(c.g.position.z,zmin,zmax); c.g.position.x=clamp(c.g.position.x,-3.9,3.9); } } }
 function hostUpdate(dt){
   banterTick(dt);
   rvTick();
@@ -2537,6 +2556,7 @@ function hostUpdate(dt){
       const sx=Math.sign(tg.x)||1, m=0.12, zs=Math.sign(tg.z)||c.side, gp=c.g.position;
       const az=clamp(Math.abs(gp.z),1.98+m,(S.doubles?serveLong():hl)-m); gp.z=zs*az;
       const ax=clamp(gp.x*sx,m,courtW()-m); gp.x=sx*ax; } }
+  separateChars(dt); // va chạm giữa người với người
   // cầu được cầm tay khi chờ giao
   const sc=serverChar();
   for(const c of chars()) animateChar(c,dt,T,{ready:S.state==='rally'||S.state==='serve_ready', holdShuttle:S.state==='serve_ready'&&c===sc, retarget:true});
@@ -2577,7 +2597,7 @@ function loop(){
   else if(!S.paused){ if(net.mode==='guest'){ guestUpdate(dt); fallTick(dt); rvTick(); } else hostUpdate(dt); visuals(dt); }
   optimizeTick(); adaptiveRes(); renderer.render(scene,camera);
 }
-window.__g={THREE,renderer,setVenue,VENUES,doHit,END_OBJS,net,rvVoters,rv,rvRequest,rvCast,cfm,chargeVal,startFall,ASSIST,opts,riskEvent,AM,scene,camera,S,get P(){return P},get A(){return A},keys,humanHit,classifySwing,SW_DEF,stepPhys,PHYS_DT};
+window.__g={THREE,renderer,chars,setVenue,VENUES,doHit,END_OBJS,net,rvVoters,rv,rvRequest,rvCast,cfm,chargeVal,startFall,ASSIST,opts,riskEvent,AM,scene,camera,S,get P(){return P},get A(){return A},keys,humanHit,classifySwing,SW_DEF,stepPhys,PHYS_DT};
 AM.music('menu');
 // V2.4-B: không còn phím/đường mở debug công khai; chỉ dev bật thủ công bằng DEV_TOOLS=true trong source
 const DEV_TOOLS=false; if(DEV_TOOLS) window.__dbg=toggleDebug;
