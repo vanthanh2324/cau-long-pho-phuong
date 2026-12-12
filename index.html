@@ -100,7 +100,7 @@
   <div id="vs">VS</div>
   <div class="score a"><span id="sa">0</span><small id="la">MÁY</small></div>
 </div>
-<div id="topbtns"><span id="roomChip" class="onl" title="Mã phòng – bôi đen hoặc bấm 📋 để sao chép">Mã <span id="roomChipCode" class="roomCode"></span><button id="roomChipCopy" tabindex="-1" title="Sao chép mã phòng">📋</button></span><button id="bPause" title="Tạm dừng (P / Esc)">⏸</button><button id="bSet" title="Cài đặt">⚙</button><button id="bMic" class="onl" title="Bật/tắt mic (M)">🎤</button><button id="bChat" class="onl" title="Chat (Enter)">💬</button></div>
+<div id="topbtns"><span id="roomChip" class="onl" title="Mã phòng – bôi đen hoặc bấm 📋 để sao chép">Mã <span id="roomChipCode" class="roomCode"></span><button id="roomChipCopy" tabindex="-1" title="Sao chép mã phòng">📋</button></span><button id="bPause" title="Tạm dừng (P / Esc)">⏸</button><button id="bMute" title="Tắt / bật âm thanh (M)">🔊</button><button id="bSet" title="Cài đặt">⚙</button><button id="bMic" class="onl" title="Bật/tắt mic (M)">🎤</button><button id="bChat" class="onl" title="Chat (Enter)">💬</button></div>
 <div id="chatLog"></div><div id="cmtCap"></div><input id="chatIn" maxlength="80" placeholder="Nhắn gì đó rồi Enter..." autocomplete="off">
 <button id="audioUnlock">🔇 Bật âm thanh</button>
 <div id="msg"></div>
@@ -167,9 +167,11 @@
 
 <div id="touch"><div class="pad" id="pad"><div class="knob" id="knob"></div></div><div class="tb" id="tHit">MẠNH</div><div class="tb" id="tDrop">NHẸ</div><div class="tb" id="tLob">LỐP</div><div class="tb" id="tJump">NHẢY</div></div>
 
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+RectAreaLightUniformsLib.init();
 
 // ================= RENDERER / SCENE =================
 const renderer = new THREE.WebGLRenderer({antialias:true});
@@ -241,12 +243,12 @@ const VENUES={};
 let SEATS, STREET_SEATS, SCHOOL_SEATS, MARKET_SEATS, BEACH_SEATS, waves=[], drawLED=()=>{}, updateStage=()=>{}, phuong;
 VENUES.arena={g:captureVenue(()=>{
 // ===== NHÀ THI ĐẤU CẦU LÔNG =====
-scene.background=new THREE.Color(0x4a5260); scene.fog=new THREE.Fog(0x4a5260,45,95);
-ground.material=toon(0x1f56b5); ground.position.y=0;
-court.material=toon(0x1f9e5f);
+scene.background=new THREE.Color(0x142a3a); scene.fog=new THREE.Fog(0x142a3a,45,95);
+ground.material=new THREE.MeshStandardMaterial({color:0x1f56b5,roughness:0.85,metalness:0}); ground.position.y=0;
+court.material=new THREE.MeshStandardMaterial({color:0x1f9e5f,roughness:0.75,metalness:0});
 const stageLights=[]; SEATS=[];
 // nền xanh quanh sân + vạch kẻ ngoài
-{ const apron=new THREE.Mesh(new THREE.PlaneGeometry(10.4,18.4),toon(0x2463c8)); apron.rotation.x=-Math.PI/2; apron.position.y=0.004; apron.receiveShadow=true; scene.add(apron); }
+{ const apron=new THREE.Mesh(new THREE.PlaneGeometry(10.4,18.4),new THREE.MeshStandardMaterial({color:0x2463c8,roughness:0.8})); apron.rotation.x=-Math.PI/2; apron.position.y=0.004; apron.receiveShadow=true; scene.add(apron); }
 // bảng quảng cáo quanh sân (tên nhãn tự đặt, không dùng thương hiệu thật)
 const ADS=[['MUN NGUYỄN','#c8102e','#ffd400'],['DEW4n','#0b0b0b','#2ee66b'],['PHỐ PHƯỜNG OPEN','#e8302a','#ffffff'],['MUN NGUYỄN','#c8102e','#ffd400'],['DEW4n','#0b0b0b','#2ee66b'],['TRÀ ĐÁ VỈA HÈ','#1e6fd9','#ffffff'],['NÓN LÁ SPORT','#f5b400','#1b1b1b'],['BÚN CHẢ CỔ VŨ','#16a085','#ffffff'],['CẦU LÔNG VIỆT','#8e44ad','#ffffff'],['BÁNH MÌ 3D','#ff7a1a','#ffffff']];
 function adTex(i){ const [t,bg,fg]=ADS[i%ADS.length]; const c=document.createElement('canvas'); c.width=512; c.height=96; const g=c.getContext('2d'); g.fillStyle=bg; g.fillRect(0,0,512,96);
@@ -259,7 +261,7 @@ const adMats=ADS.map((_,i)=>new THREE.MeshBasicMaterial({map:adTex(i)}));
   for(const sx of [-1,1]) for(let i=0;i<6;i++) board(sx*5.3,-7.5+i*3,sx>0?-Math.PI/2:Math.PI/2,2.95); }
 // khán đài dốc 7 bậc (2 bên + phía sau), bậc kế tiếp cao hơn 0.45 m
 const TIERS=7, STEP_H=0.45, STEP_D=0.85;
-const standMat=toon(0x5d6470), standMat2=toon(0x6b7280); // tường/khán đài màu phụ: xám trầm, để khán giả & sân nổi
+const standMat=toon(0x1d3a4f), standMat2=toon(0x234459); // tường/khán đài màu phụ: xám trầm, để khán giả & sân nổi
 for(let i=0;i<TIERS;i++){ const h=0.6+i*STEP_H;
   for(const sx of [-1,1]){ const x=sx*(6.3+i*STEP_D); const b=new THREE.Mesh(new THREE.BoxGeometry(STEP_D,h,20),i%2?standMat:standMat2); b.position.set(x,h/2,0); b.receiveShadow=true; scene.add(b);
     for(let j=0;j<23;j++) SEATS.push({x,y:h,z:-9.4+j*0.85,r:sx>0?-Math.PI/2:Math.PI/2,team:sx}); }
@@ -267,13 +269,16 @@ for(let i=0;i<TIERS;i++){ const h=0.6+i*STEP_H;
   const w=11.8+i*2*STEP_D, n=Math.floor(w/0.85); for(let j=0;j<n;j++) SEATS.push({x:-w/2+0.42+j*0.85,y:h,z,r:0,team:0});
 }
 // tường & mái vòm tối
-{ const wall=new THREE.Mesh(new THREE.CylinderGeometry(30,30,22,32,1,true),new THREE.MeshBasicMaterial({color:0xd4f2e1,side:THREE.BackSide})); wall.position.y=10; scene.add(wall);
+{ const wall=new THREE.Mesh(new THREE.CylinderGeometry(30,30,22,32,1,true),new THREE.MeshBasicMaterial({color:0x142a3a,side:THREE.BackSide})); wall.position.y=10; scene.add(wall);
   const roof=new THREE.Mesh(new THREE.CircleGeometry(30,32),new THREE.MeshBasicMaterial({color:0xc2e8d2,side:THREE.DoubleSide})); roof.rotation.x=Math.PI/2; roof.position.y=19; scene.add(roof); }
 // giàn đèn treo trên trần, đèn trắng
-const trussMat=toon(0x8a919c), lampMat=new THREE.MeshBasicMaterial({color:0xfffbe8});
+const trussMat=toon(0x4a505a), lampMat=new THREE.MeshBasicMaterial({color:0xfffbe8});
 for(const x of [-4.5,0,4.5]){ const b=mesh(new THREE.BoxGeometry(0.35,0.35,26),trussMat,false); b.position.set(x,12,-1); scene.add(b);
   if(x!==0) for(let j=0;j<3;j++){ const l=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,8),lampMat); l.position.set(x,11.7,-9+j*7); scene.add(l); } }
-scene.add(new THREE.AmbientLight(0xffffff,0.55));
+scene.add(new THREE.AmbientLight(0xffffff,0.18));
+// ĐÈN VÙNG (area light) treo ngay trên sân, chiếu xuống: sáng tập trung giữa sân, xung quanh tối dần
+{ const al=new THREE.RectAreaLight(0xfff6e6,3.2,9,16); al.position.set(0,9,0); al.lookAt(0,0,0); scene.add(al);
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(3.6,6.4),new THREE.MeshBasicMaterial({color:0xfff8ec})); panel.rotation.x=Math.PI/2; panel.position.set(0,9.02,0); scene.add(panel); }
 for(const z of [-10,8]){ const b=mesh(new THREE.BoxGeometry(14,0.35,0.35),trussMat,false); b.position.set(0,12,z); scene.add(b); }
 sun.position.set(2,16,4); sun.intensity=2.1;
 // màn hình lớn treo cao + bảng điểm cạnh lưới
@@ -306,7 +311,7 @@ updateStage=function(t){};
 Object.assign(sun.shadow.camera,{left:-9,right:9,top:11,bottom:-11}); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.02;
 
 
-}), bg:0x4a5260, ground:0x2a63c4, court:0x22a865, sun:2.2, hemi:1.5};
+}), bg:0x142a3a, ground:0x1d4a99, court:0x22a865, sun:1.5, hemi:1.0};
 VENUES.street={g:captureVenue(()=>{
 const HOUSE_COLS=[0xf7d66b,0x8fd9c8,0xf5a3b5,0xfff1c9,0xa9d4ff,0xf6b26b,0xc7e89b];
 const SIGNS=[['PHỞ BÒ','#c0392b','#fff200'],['TẠP HÓA','#1e6fd9','#ffffff'],['CÀ PHÊ','#5b3a1e','#ffe9b0'],['TRÀ ĐÁ','#16a085','#ffffff'],['BÚN CHẢ','#e67e22','#ffffff'],['SỬA XE','#2c3e50','#ffde00'],['BÁNH MÌ','#f1c40f','#c0392b'],['CƠM TẤM','#8e44ad','#ffffff']];
@@ -1807,6 +1812,11 @@ function cfmClose(yes){ if(!cfm.open||cfm.done) return; cfm.done=true; cfm.open=
 function toMenu(){ setPaused(false); if(net.mode!=='ai'){ resetNet('Đã rời phòng.'); return; }
   S.state='title'; S.inFlight=false; topbtns.style.display='none'; document.getElementById('ovTitle').textContent='🏸 Cầu Lông Phố Phường'; document.getElementById('start').textContent='CHƠI VỚI MÁY'; document.getElementById('menuOnline').style.display=''; overlay.style.display='flex'; msgEl.textContent=''; AM.music('menu'); }
 document.getElementById('bPause').onclick=togglePause;
+const bMute=document.getElementById('bMute');
+function syncMuteBtn(){ bMute.textContent=AM.muted?'🔇':'🔊'; bMute.title=AM.muted?'Bật âm thanh (M)':'Tắt âm thanh (M)'; if(typeof ckMute!=='undefined') ckMute.checked=AM.muted; }
+function toggleMute(){ AM.muted=!AM.muted; AM.apply(); AM.save(); if(AM.muted&&window.speechSynthesis) speechSynthesis.cancel(); syncMuteBtn(); bMute.blur(); }
+bMute.onclick=toggleMute; addEventListener('keydown',e=>{ if(e.code==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) toggleMute(); });
+setTimeout(syncMuteBtn,0);
 
 document.getElementById('pResume').onclick=togglePause;
 document.getElementById('pReset').onclick=resetMatch;
@@ -1850,7 +1860,7 @@ for(const [k,lab] of SL){ const row=document.createElement('div'); row.className
 const ckMute=document.getElementById('ckMute'), ckVoice=document.getElementById('ckVoice'), ckMarkHard=document.getElementById('ckMarkHard'), ckWide=document.getElementById('ckWide'), ckHQ=document.getElementById('ckHQ');
 ckMute.checked=AM.muted; ckVoice.checked=AM.voiceOn; ckMarkHard.checked=opts.markHard; ckWide.checked=opts.wide; ckHQ.checked=opts.hq;
 for(const [id,k] of [['ckMarker','marker'],['ckPath','path'],['ckFall','fall']]){ const e=document.getElementById(id); e.checked=opts[k]!==false; e.onchange=()=>{ opts[k]=e.checked; saveOpts(); if(net.mode==='host') send({t:'fallopt',v:opts.fall}); }; }
-ckMute.onchange=()=>{ AM.muted=ckMute.checked; AM.apply(); AM.save(); if(AM.muted&&window.speechSynthesis) speechSynthesis.cancel(); };
+ckMute.onchange=()=>{ AM.muted=ckMute.checked; AM.apply(); AM.save(); if(AM.muted&&window.speechSynthesis) speechSynthesis.cancel(); syncMuteBtn(); };
 ckVoice.onchange=()=>{ AM.voiceOn=ckVoice.checked; AM.save(); };
 ckMarkHard.onchange=()=>{ opts.markHard=ckMarkHard.checked; saveOpts(); };
 ckWide.onchange=()=>setWide(ckWide.checked);
