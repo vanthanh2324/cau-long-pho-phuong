@@ -1134,14 +1134,15 @@ function animateChar(c, dt, t, ctx={}){
   const lvx=c.vel.x*co-c.vel.z*s, lvz=c.vel.x*s+c.vel.z*co, sp=Math.hypot(c.vel.x,c.vel.z);
   const air=c.y>0.02;
   // gait
-  const A_=clamp(0.1+sp*0.07,0.1,0.42), om=sp>0.25? Math.PI*sp/(2*A_) : 0;
+  const spr=clamp((sp-5.15)/1.0,0,1); c.spr=lerp(c.spr||0,air?0:spr,Math.min(1,dt*8)); // dáng chạy nước rút khi giữ E (tốc độ > chạy thường)
+  const A_=clamp(0.1+sp*0.07,0.1,0.42+0.1*c.spr), om=sp>0.25? Math.PI*sp/(2*A_) : 0;
   c.phase+=om*dt; if(sp<0.25) c.phase=lerp(c.phase,Math.round(c.phase/Math.PI)*Math.PI,dt*6);
   const run=clamp(sp/1.2,0,1);
   // crouch
   let crT=0.07; if(ctx.ready) crT=0.13; if(c.swing && c.swing.type==='under') crT=0.24; if(c.swing && c.swing.crouch) crT=Math.max(crT,c.swing.crouch);
   if(c.jumpPrep>0) crT=0.22; if(c.fallK>0) crT=Math.max(crT,0.07+c.fallK*0.38); if(c.land>0){ crT=0.2*c.land/0.25+0.05; c.land-=dt; }
   c.crouch=lerp(c.crouch,crT,Math.min(1,dt*12));
-  const bob=run*Math.abs(Math.cos(c.phase))*0.05 - run*0.03;
+  const bob=run*Math.abs(Math.cos(c.phase))*(0.05+0.03*c.spr) - run*0.03 - c.spr*0.04;
   c.hips.position.y=HIP_Y-c.crouch+bob;
   // nghiêng người theo gia tốc
   _tmp.copy(c.vel).sub(c.prevVel).divideScalar(Math.max(dt,1e-3)); c.prevVel.copy(c.vel);
@@ -1156,6 +1157,7 @@ function animateChar(c, dt, t, ctx={}){
   W.vx+=((tx+Math.sin(W.ph*1.7)*idle)-W.x)*kS*h - W.vx*dS*h; W.x+=W.vx*h;
   W.vz+=((tz+Math.sin(W.ph*1.3+1)*idle*1.4)-W.z)*kS*h - W.vz*dS*h; W.z+=W.vz*h;
   c.lean.x=clamp(W.x,-0.45,0.55); c.lean.z=clamp(W.z,-0.4,0.4);
+  if(c.spr>0.01 && sp>0.5){ c.lean.x+=c.spr*0.22*(lvz/sp); c.lean.z+=-c.spr*0.16*(lvx/sp); } // đổ người về hướng chạy
   if(c.fall){ const f=c.fall, k= f.t<f.down? Math.sin(f.t/f.down*Math.PI/2) : 1-clamp((f.t-f.down)/(f.dur-f.down),0,1), e=k*k*(3-2*k), big=f.kind==='fall'?1:0.35;
     const fx=f.dx*co-f.dz*s, fz=f.dx*s+f.dz*co; // hướng ngã theo quán tính, đổi sang hệ toạ độ nhân vật
     c.lean.x+= e*big*(0.95*Math.max(0.35,fz)+0.15); c.lean.z+= -e*big*0.6*fx; c.fallK=e*big; } else c.fallK=0;
@@ -1174,7 +1176,7 @@ function animateChar(c, dt, t, ctx={}){
     if(ctx.ready || c.swing){ fx=side*0.2; }
     if(air){ fx=side*0.12; fy=-0.62+(side>0?0.1:0); fz=side>0?0.12:-0.08; }
     else if(sp>0.25){ const ph=c.phase+(side>0?0:Math.PI); const dx=lvx/sp, dz=lvz/sp;
-      const st=Math.sin(ph)*A_; fx+=dx*st; fz+=dz*st; lift=Math.max(0,Math.cos(ph))*0.13*run; fy+=lift;
+      const st=Math.sin(ph)*A_; fx+=dx*st; fz+=dz*st; lift=Math.max(0,Math.cos(ph))*(0.13+0.09*c.spr)*run; fy+=lift;
       const k=side>0?0:1; const down=Math.cos(ph)<0; if(down && c.footY[k]>0.01){ AM.sfx('step',{x:c.g.position.x,z:c.g.position.z,p:0.6+run*0.5}); } c.footY[k]=down?0:lift; }
     legIK(L, fx-side*0.095*0, fy, fz);
   }
@@ -1184,7 +1186,7 @@ function animateChar(c, dt, t, ctx={}){
   c.g.updateMatrixWorld(true);
   // tay trái
   let lx=-0.5, lz=0.35, le=-0.5;
-  if(sp>0.3 && !c.swing){ lx=-0.4-Math.sin(c.phase)*0.5*run; le=-0.7; }
+  if(sp>0.3 && !c.swing){ lx=-0.4-Math.sin(c.phase)*(0.5+0.4*c.spr)*run; le=-0.7-0.5*c.spr; }
   if(c.swing && (c.swing.type==='over')){ const k=c.swing.t<c.swing.tc? 1 : Math.max(0,1-(c.swing.t-c.swing.tc)/0.2); lx=lerp(lx,-2.5,k); lz=0.15; le=-0.2; }
   if(ctx.holdShuttle){ lx=-1.15; lz=-0.45; le=-0.9; }
   if(air && !(c.swing&&c.swing.type==='over')){ lx=-1.4; lz=0.6; }
@@ -1196,7 +1198,7 @@ function animateChar(c, dt, t, ctx={}){
   // tư thế chờ: vợt dựng trước ngực bên phải
   toWorldDir(c,-0.42,ctx.ready?0.45:0.15,0.75,_lever).normalize(); _face.copy(_fw);
   let elbowReady=-0.9, reach=0.85;
-  if(sp>0.3 && !ctx.ready){ toWorldDir(c,-0.35,-0.55+Math.sin(c.phase)*0.3*run,0.55,_lever).normalize(); elbowReady=-0.6; }
+  if(sp>0.3 && !ctx.ready){ toWorldDir(c,-0.35,-0.55+Math.sin(c.phase)*(0.3+0.25*c.spr)*run,0.55,_lever).normalize(); elbowReady=-0.6; }
   if(ctx.holdShuttle){ toWorldDir(c,-0.3,-0.8,-0.25,_lever).normalize(); elbowReady=-0.3; reach=0.95; }
   const eR=aimArm(c,_lever,_face,reach,_qs);
   let elbow=eR;
