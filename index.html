@@ -83,6 +83,8 @@
   .codeBox{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0} .codeBox small{font-size:13px;font-weight:800;color:#555} .codeBox .roomCode{font-size:28px;color:#2b2b2b;background:#fff;border:3px dashed #2b2b2b;border-radius:10px;padding:0 10px}
   #roomChip{align-items:center;gap:4px;background:rgba(255,255,255,.92);border:3px solid #2b2b2b;border-radius:12px;padding:2px 4px 2px 8px;font-size:12px;font-weight:800;color:#555;height:fit-content;align-self:center}
   body.online #topbtns #roomChip{display:inline-flex} #roomChip .roomCode{font-size:15px;color:#2b2b2b;letter-spacing:2px} #roomChip button{border:none;background:none;font-size:16px;cursor:pointer;padding:2px}
+  #hitCue{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);display:none;z-index:7;font-weight:900;font-size:26px;color:#fff;background:#e8302a;border:4px solid #2b2b2b;border-radius:14px;padding:0 16px;box-shadow:0 4px 0 #2b2b2b;pointer-events:none;animation:hcP .25s infinite alternate}
+  @keyframes hcP{to{transform:translateX(-50%) scale(1.1)}}
   #powTxt{position:absolute;inset:0;text-align:center;font-weight:900;font-size:15px;line-height:18px;color:#2b2b2b}
   #dbg{position:fixed;right:8px;top:70px;background:rgba(0,0,0,.65);color:#9f9;font:12px/1.35 monospace;padding:8px;border-radius:8px;white-space:pre;display:none;z-index:8;pointer-events:none}
   #touch{position:fixed;inset:auto 0 0 0;height:200px;display:none;pointer-events:none;z-index:5}
@@ -109,12 +111,12 @@
   <button class="btn gray" id="cfmNo">HỦY</button> <button class="btn blue" id="cfmOk">CHƠI LẠI</button></div></div>
 <div id="rv"><div class="rvH">🔁 Yêu cầu chơi lại trận đấu <span id="rvTime"></span></div><div id="rvBy"></div><div id="rvCount"></div><div id="rvList"></div>
   <div id="rvBtns"><button id="rvYes" tabindex="-1">✓ Đồng ý</button><button id="rvNo" tabindex="-1">✕ Từ chối</button></div><div id="rvWait"></div></div>
-<div id="power"><div id="powFill"></div><div id="powSweet"></div><span id="powTxt">LỰC</span></div>
+<div id="hitCue">ĐÁNH!</div><div id="power"><div id="powFill"></div><div id="powSweet"></div><span id="powTxt">LỰC</span></div>
 
 <div id="overlay" class="ov"><div class="card">
   <h1 id="ovTitle">🏸 Cầu Lông Phố Phường</h1>
   <p id="ovSub">Ai chạm <b>21 điểm</b> (hơn 2 điểm) sẽ thắng – luật BWF, đánh đơn!</p>
-  <p id="menuTip">Mặt vợt phải chạm cầu thật mới tính là trúng: canh đúng lúc rồi bấm <kbd>D</kbd> đập · <kbd>S</kbd> bỏ nhỏ · <kbd>A</kbd> lốp cao. Chạy bằng <kbd>←↑↓→</kbd>, giữ <kbd>E</kbd> để chạy nhanh. Cầu cao? <kbd>Space</kbd> nhảy rồi <kbd>D</kbd> để <b>NHẢY ĐẬP</b>!</p>
+  <p id="menuTip">Mặt vợt phải chạm cầu thật mới tính là trúng: canh đúng lúc rồi bấm <kbd>D</kbd> đập · <kbd>S</kbd> bỏ nhỏ · <kbd>A</kbd> lốp cao. Chạy bằng <kbd>←↑↓→</kbd>, giữ <kbd>E</kbd> để chạy nhanh. <b style="color:#0aa3d8">Vòng xanh dương</b> = chỗ đứng đón cầu, hiện <b>ĐÁNH!</b> là bấm. Cầu cao? <kbd>Space</kbd> nhảy rồi <kbd>D</kbd> để <b>NHẢY ĐẬP</b>!</p>
   <div class="venue mode row"><button data-v="arena" class="on">🏟 Nhà thi đấu</button><button data-v="street">🛵 Đường phố</button><button data-v="school">🏫 Sân trường</button><button data-v="market">🧺 Chợ</button><button data-v="beach">🏖️ Bãi biển</button></div>
   <div class="mode diff2 row"><button data-m="0" class="on">🏸 Đánh đơn</button><button data-m="1">👥 Đánh đôi với máy</button></div>
   <div class="diff row"><button data-d="0">Dễ</button><button data-d="1" class="on">Vừa</button><button data-d="2">Khó</button></div>
@@ -1600,6 +1602,7 @@ cfmOk.onclick=()=>cfmClose(true); cfmNo.onclick=()=>cfmClose(false); cfmEl.oncli
 const [rvEl,rvBy,rvCount,rvList,rvBtns,rvYes,rvNo,rvWait,rvTime]=['rv','rvBy','rvCount','rvList','rvBtns','rvYes','rvNo','rvWait','rvTime'].map(x=>document.getElementById(x));
 rvYes.onclick=()=>rvMyVote(true); rvNo.onclick=()=>rvMyVote(false); for(const b of [rvYes,rvNo]) b.onmousedown=e=>e.preventDefault();
 const roomChip=document.getElementById('roomChip'), roomChipCode=document.getElementById('roomChipCode'); document.getElementById('roomChipCopy').onclick=e=>copyCode(net.code,roomChipCode,e.currentTarget);
+const hitCue=document.getElementById('hitCue');
 const SWEET_LO=0.63, SWEET_HI=0.9; // vùng CHUẨN rộng hơn 12.5% (0.24 → 0.27)
 function beginCharge(kind){ if(!inGame()||S.paused||charge) return; charge={kind,t0:performance.now()/1000}; }
 function releaseCharge(){ if(!charge) return; const p=chargeVal(), k=charge.kind; charge=null; lastPow=p; powShowT=0.6; tryHit(k,p); }
@@ -1958,8 +1961,14 @@ const PATH_N=240, pathPos=new Float32Array(PATH_N*3), pathGeo=new THREE.BufferGe
 const pathMat=new THREE.PointsMaterial({color:0xfff2a8,size:0.09,transparent:true,opacity:0.8,depthWrite:false});
 const pathDots=new THREE.Points(pathGeo,pathMat); pathDots.frustumCulled=false; pathDots.visible=false; scene.add(pathDots);
 const _qp=new THREE.Vector3(), _qv=new THREE.Vector3();
-function updatePath(show){ if(!show){ pathDots.visible=false; return null; } _qp.copy(S.pos); _qv.copy(S.vel); let n=0, k=0, land=null;
-  for(let t=0;t<4.5 && n<PATH_N;t+=PHYS_DT){ stepPhys(_qp,_qv,PHYS_DT); k++; if(_qp.y<=0.02){ land={x:_qp.x,z:_qp.z,t}; pathPos[n*3]=_qp.x; pathPos[n*3+1]=0.03; pathPos[n*3+2]=_qp.z; n++; break; }
+// ĐIỂM ĐÓN: nơi cầu RƠI XUỐNG ngang tầm vợt (cao ~1.75 m) bên sân mình — chỗ nên đứng để đánh, khác điểm chạm đất
+const icMat=new THREE.MeshBasicMaterial({color:0x48d8ff,transparent:true,opacity:.9,depthWrite:false});
+const icMark=new THREE.Group(); icMark.rotation.x=-Math.PI/2; icMark.position.y=0.035; icMark.visible=false; scene.add(icMark);
+icMark.add(new THREE.Mesh(new THREE.RingGeometry(0.55,0.66,40),icMat), new THREE.Mesh(new THREE.CircleGeometry(0.55,40),new THREE.MeshBasicMaterial({color:0x48d8ff,transparent:true,opacity:.18,depthWrite:false})));
+const icDot=new THREE.Mesh(new THREE.SphereGeometry(0.06,10,8),new THREE.MeshBasicMaterial({color:0x48d8ff})); icDot.visible=false; scene.add(icDot);
+const HIT_H=1.75; let icPt=null; const _ic={x:0,y:0,z:0,t:0};
+function updatePath(show){ icPt=null; if(!show){ pathDots.visible=false; return null; } _qp.copy(S.pos); _qv.copy(S.vel); let n=0, k=0, land=null; const rs=S.lastHitter?-byId(S.lastHitter).side:0;
+  for(let t=0;t<4.5 && n<PATH_N;t+=PHYS_DT){ stepPhys(_qp,_qv,PHYS_DT); k++; if(!icPt && _qv.y<0 && _qp.y<=HIT_H && Math.sign(_qp.z)===rs){ _ic.x=_qp.x; _ic.y=_qp.y; _ic.z=_qp.z; _ic.t=t; icPt=_ic; } if(_qp.y<=0.02){ land={x:_qp.x,z:_qp.z,t}; pathPos[n*3]=_qp.x; pathPos[n*3+1]=0.03; pathPos[n*3+2]=_qp.z; n++; break; }
     if(k%4===0){ pathPos[n*3]=_qp.x; pathPos[n*3+1]=_qp.y; pathPos[n*3+2]=_qp.z; n++; } }
   if(!land){ pathDots.visible=false; return null; }
   pathGeo.setDrawRange(0,n); pathGeo.attributes.position.needsUpdate=true; pathDots.visible=true; pathMat.opacity=0.55+0.25*Math.min(1,land.t); return land; }
@@ -1976,6 +1985,11 @@ function visuals(dt){
   // vòng điểm rơi: vàng khi đang dự đoán, xanh khi trong sân, đỏ khi ra ngoài
   const incoming = S.inFlight && S.state==='rally' && S.lastHitter && S.lastHitter!==me;
   const pl=updatePath(incoming && opts.path!==false && S.diff!==2 || incoming && opts.path!==false && opts.markHard);
+  { const me=myChar(); const showIc=incoming && icPt && opts.marker!==false && markerVisible();
+    icMark.visible=icDot.visible=!!showIc; if(showIc){ icMark.position.x=icPt.x; icMark.position.z=icPt.z; icDot.position.set(icPt.x,icPt.y,icPt.z); }
+    let inR=false; if(incoming && me){ const dx=S.pos.x-me.g.position.x, dz=S.pos.z-me.g.position.z, dy=S.pos.y-(1.3+me.y); inR=Math.hypot(dx,dy,dz)<1.15 && S.vel.z*-me.side<=0.5; }
+    const near=showIc && me && Math.hypot(icPt.x-me.g.position.x,icPt.z-me.g.position.z)<0.7;
+    icMat.color.setHex(inR?0xffffff:near?0x2ee66b:0x48d8ff); hitCue.style.display=inR?'block':'none'; }
   if(incoming && markerVisible() && opts.marker!==false){ const l=pl||predictLanding(S.pos,S.vel);
     if(l){ marker.visible=true; marker.position.x=l.x; marker.position.z=l.z;
       const serveOk = !S.isServe || (Math.abs(l.z)>=1.98 && Math.abs(l.z)<=serveLong() && l.x*S.boxSign>=0);
