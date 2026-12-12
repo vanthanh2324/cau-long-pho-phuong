@@ -1533,7 +1533,7 @@ function animateChar(c, dt, t, ctx={}){
   let elbowReady=-0.9, reach=0.85;
   if(sp>0.3 && !ctx.ready){ toWorldDir(c,-0.35+0.1*(c.rn||0),-0.55+0.4*(c.rn||0)+Math.sin(c.phase)*(0.3*(1-0.6*(c.rn||0))+0.25*c.spr)*run,0.55+0.2*(c.rn||0),_lever).normalize(); elbowReady=-0.6; }
   if(ctx.holdShuttle){ toWorldDir(c,-0.3,-0.8,-0.25,_lever).normalize(); elbowReady=-0.3; reach=0.95; }
-  { const rm=bodyGuard(c,_lever); if(reach<rm) reach=rm; }
+  if(!ctx.holdShuttle){ const rm=bodyGuard(c,_lever); if(reach<rm) reach=rm; }
   const eR=aimArm(c,_lever,_face,reach,_qs);
   let elbow=eR;
   if(c.swing && swingW>0){ const sw=c.swing;
@@ -1546,7 +1546,8 @@ function animateChar(c, dt, t, ctx={}){
     _ax.normalize(); const theta=th*(sw.type==='back'?-1:1);
     _lever.copy(_lv).applyAxisAngle(_ax,th);
     _face.crossVectors(_ax,_lever).normalize(); if(sw.type==='back') _face.negate();
-    const rMin=bodyGuard(c,_lever); _face.crossVectors(_ax,_lever).normalize(); if(sw.type==='back') _face.negate();
+    const post=sw.type!=='serve' && (sw.hitDone || sw.t>sw.tc+0.03); // chỉ chống xuyên ở pha vung theo SAU khi chạm cầu, không làm lệch mặt vợt lúc đánh
+    const rMin=post?bodyGuard(c,_lever):0; _face.crossVectors(_ax,_lever).normalize(); if(sw.type==='back') _face.negate();
     const fold=clamp(-th/2.2,0,1)*0.35; const r=Math.max(rMin,Math.min(dist,R_MAX)*(1-fold))+0.0001;
     const eS=aimArm(c,_lever,_face,r,_qr);
     c.shR.quaternion.copy(_qs).slerp(_qr,swingW); elbow=lerp(eR,eS,swingW);
@@ -1913,7 +1914,7 @@ function endGame(winner,w,l){
 const _s0=new THREE.Vector3(), _r0=new THREE.Vector3(), _r1=new THREE.Vector3(), _d0=new THREE.Vector3(), _d1=new THREE.Vector3(), _seg=new THREE.Vector3();
 const R_HIT=0.17;
 // HỖ TRỢ NGƯỜI MỚI (V2.3) theo độ khó: win = nới cửa sổ tiếp xúc, tol = nới bán kính mặt vợt, buf = giữ lệnh đánh chờ cầu vào tầm (giây)
-const ASSIST=[{win:2.05,tol:1.6,buf:0.3},{win:1.85,tol:1.48,buf:0.26},{win:1.55,tol:1.3,buf:0.18}]; const AI_ASSIST={win:1.1,tol:1.05,buf:0.08}; // nới thêm sau playtest (bắt điểm đánh dễ hơn)
+const ASSIST=[{win:2.3,tol:1.8,buf:0.36},{win:2.05,tol:1.65,buf:0.3},{win:1.7,tol:1.42,buf:0.22}]; const AI_ASSIST={win:1.1,tol:1.05,buf:0.08}; // nới thêm sau playtest (bắt điểm đánh dễ hơn)
 const assist=()=>ASSIST[S.diff|0]||ASSIST[1];
 function segDistOrigin(a,b){ _seg.subVectors(b,a); const l2=_seg.lengthSq(); let t=l2>0?clamp(-a.dot(_seg)/l2,0,1):0; return Math.hypot(a.x+_seg.x*t,a.y+_seg.y*t,a.z+_seg.z*t); }
 function racketContact(c,f0,f1){ // swept: chuyển động tương đối cầu so với mặt vợt trong 1 bước
@@ -1922,7 +1923,9 @@ function racketContact(c,f0,f1){ // swept: chuyển động tương đối cầu
   if(S.lastHitter===who(c)) return false;
   if(S.state==='rally' && Math.sign(S.pos.z)!==c.side && Math.abs(S.pos.z)>0.15) return false; // không với qua lưới
   _r0.lerpVectors(c.rkPrev,c.rkCur,f0); _r1.lerpVectors(c.rkPrev,c.rkCur,f1);
+  if(sw.human && sw.type==='serve' && sw.t>=sw.tc) return true; // người giao: tự thả tự đánh -> không bao giờ hụt
   _d0.subVectors(_s0,_r0); _d1.subVectors(S.pos,_r1);
+  if(sw.human && S.pos.distanceTo(_r1)<0.45 && Math.abs(sw.t-sw.tc)<0.09*A_.win) return true; // hút cầu: mặt vợt đi gần cầu quanh điểm chạm là tính trúng
   return segDistOrigin(_d0,_d1)<R_HIT*A_.tol;
 }
 function bodyHit(c){ const p=c.g.position, y=S.pos.y-c.y; if(y<0.1||y>1.75) return false; return Math.hypot(S.pos.x-p.x,S.pos.z-p.z)<0.2; }
