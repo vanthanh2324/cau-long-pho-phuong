@@ -105,7 +105,7 @@
 <button id="audioUnlock">🔇 Bật âm thanh</button>
 <div id="msg"></div>
 <div id="serveHint">Lượt bạn giao · giữ/thả <kbd>D</kbd> cầu cao · <kbd>S</kbd> cầu ngắn</div>
-<div id="hint"><kbd>←↑↓→</kbd> chạy (giữ <kbd>E</kbd> chạy nhanh) · giữ <kbd>D</kbd> (mạnh/đập) · <kbd>S</kbd> (nhẹ/bỏ nhỏ) · <kbd>A</kbd> (lốp cao) để tích lực, thả ra để đánh · <kbd>Space</kbd> nhảy (nhảy + <kbd>D</kbd> = NHẢY ĐẬP) · <kbd>P</kbd> dừng · <kbd>C</kbd> góc rộng</div>
+<div id="hint"><kbd>←↑↓→</kbd> chạy (giữ <kbd>E</kbd> chạy nhanh) · giữ <kbd>D</kbd> (mạnh/đập) · <kbd>S</kbd> (nhẹ/bỏ nhỏ) · <kbd>A</kbd> (lốp cao) để tích lực, thả ra để đánh · <kbd>Space</kbd> nhảy (nhảy + <kbd>D</kbd> = NHẢY ĐẬP) · <kbd>P</kbd> dừng · <kbd>Tab</kbd> góc rộng</div>
 <div id="dbg"></div>
 <div id="cfm" class="ov" role="dialog" aria-modal="true"><div class="card" style="max-width:420px"><h1 style="font-size:24px">↻ Chơi lại?</h1><p id="cfmTxt"></p>
   <button class="btn gray" id="cfmNo">HỦY</button> <button class="btn blue" id="cfmOk">CHƠI LẠI</button></div></div>
@@ -1669,7 +1669,7 @@ addEventListener('keydown',e=>{
   if(e.repeat) return;
   if(custOpen) return;
   if(cfm.open) { if(e.code==='KeyP') return; }
-  else if(e.code==='KeyP'||e.code==='Escape'){ togglePause(); return; } if(e.code==='KeyC'){ setWide(!opts.wide); return; }
+  else if(e.code==='KeyP'||e.code==='Escape'){ togglePause(); return; } if(e.code==='Tab'){ e.preventDefault(); setWide(!opts.wide); return; }
   if(S.paused) return;
   const act=actionOf(e.code); if(SHOT_KIND[act]) beginCharge(SHOT_KIND[act]); else if(act==='JUMP') tryJump(); });
 addEventListener('keyup',e=>{ keys[e.code]=false; const act=actionOf(e.code); if(charge && SHOT_KIND[act]===charge.kind) releaseCharge(); });
