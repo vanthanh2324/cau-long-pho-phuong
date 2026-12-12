@@ -83,8 +83,8 @@
   .codeBox{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0} .codeBox small{font-size:13px;font-weight:800;color:#555} .codeBox .roomCode{font-size:28px;color:#2b2b2b;background:#fff;border:3px dashed #2b2b2b;border-radius:10px;padding:0 10px}
   #roomChip{align-items:center;gap:4px;background:rgba(255,255,255,.92);border:3px solid #2b2b2b;border-radius:12px;padding:2px 4px 2px 8px;font-size:12px;font-weight:800;color:#555;height:fit-content;align-self:center}
   body.online #topbtns #roomChip{display:inline-flex} #roomChip .roomCode{font-size:15px;color:#2b2b2b;letter-spacing:2px} #roomChip button{border:none;background:none;font-size:16px;cursor:pointer;padding:2px}
-  #hitCue{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);display:none;z-index:7;font-weight:900;font-size:26px;color:#fff;background:#e8302a;border:4px solid #2b2b2b;border-radius:14px;padding:0 16px;box-shadow:0 4px 0 #2b2b2b;pointer-events:none;animation:hcP .25s infinite alternate}
-  @keyframes hcP{to{transform:translateX(-50%) scale(1.1)}}
+  #hitCue{position:fixed;left:50%;bottom:172px;transform:translateX(-50%);display:none;z-index:7;font-weight:900;font-size:15px;letter-spacing:1px;color:#2b2b2b;background:#ffe14d;border:3px solid #2b2b2b;border-radius:999px;padding:1px 12px;box-shadow:0 2px 0 #2b2b2b;pointer-events:none;animation:hcP .3s infinite alternate}
+  @keyframes hcP{to{background:#fff}}
   #powTxt{position:absolute;inset:0;text-align:center;font-weight:900;font-size:15px;line-height:18px;color:#2b2b2b}
   #dbg{position:fixed;right:8px;top:70px;background:rgba(0,0,0,.65);color:#9f9;font:12px/1.35 monospace;padding:8px;border-radius:8px;white-space:pre;display:none;z-index:8;pointer-events:none}
   #touch{position:fixed;inset:auto 0 0 0;height:200px;display:none;pointer-events:none;z-index:5}
@@ -111,12 +111,12 @@
   <button class="btn gray" id="cfmNo">HỦY</button> <button class="btn blue" id="cfmOk">CHƠI LẠI</button></div></div>
 <div id="rv"><div class="rvH">🔁 Yêu cầu chơi lại trận đấu <span id="rvTime"></span></div><div id="rvBy"></div><div id="rvCount"></div><div id="rvList"></div>
   <div id="rvBtns"><button id="rvYes" tabindex="-1">✓ Đồng ý</button><button id="rvNo" tabindex="-1">✕ Từ chối</button></div><div id="rvWait"></div></div>
-<div id="hitCue">ĐÁNH!</div><div id="power"><div id="powFill"></div><div id="powSweet"></div><span id="powTxt">LỰC</span></div>
+<div id="hitCue">🏸 ĐÁNH!</div><div id="power"><div id="powFill"></div><div id="powSweet"></div><span id="powTxt">LỰC</span></div>
 
 <div id="overlay" class="ov"><div class="card">
   <h1 id="ovTitle">🏸 Cầu Lông Phố Phường</h1>
   <p id="ovSub">Ai chạm <b>21 điểm</b> (hơn 2 điểm) sẽ thắng – luật BWF, đánh đơn!</p>
-  <p id="menuTip">Mặt vợt phải chạm cầu thật mới tính là trúng: canh đúng lúc rồi bấm <kbd>D</kbd> đập · <kbd>S</kbd> bỏ nhỏ · <kbd>A</kbd> lốp cao. Chạy bằng <kbd>←↑↓→</kbd>, giữ <kbd>E</kbd> để chạy nhanh. <b style="color:#0aa3d8">Vòng xanh dương</b> = chỗ đứng đón cầu, hiện <b>ĐÁNH!</b> là bấm. Cầu cao? <kbd>Space</kbd> nhảy rồi <kbd>D</kbd> để <b>NHẢY ĐẬP</b>!</p>
+  <p id="menuTip">Mặt vợt phải chạm cầu thật mới tính là trúng: canh đúng lúc rồi bấm <kbd>D</kbd> đập · <kbd>S</kbd> bỏ nhỏ · <kbd>A</kbd> lốp cao. Chạy bằng <kbd>←↑↓→</kbd>, giữ <kbd>E</kbd> để chạy nhanh. Hiện <b>ĐÁNH!</b> là bấm. Giữ phím mũi tên lúc đánh để <b>điều hướng</b> (vòng ngắm), giữ <kbd>Z</kbd> + đánh = <b>cầu xoáy</b>. Cầu cao? <kbd>Space</kbd> nhảy rồi <kbd>D</kbd> để <b>NHẢY ĐẬP</b>!</p>
   <div class="venue mode row"><button data-v="arena" class="on">🏟 Nhà thi đấu</button><button data-v="street">🛵 Đường phố</button><button data-v="school">🏫 Sân trường</button><button data-v="market">🧺 Chợ</button><button data-v="beach">🏖️ Bãi biển</button></div>
   <div class="mode diff2 row"><button data-m="0" class="on">🏸 Đánh đơn</button><button data-m="1">👥 Đánh đôi với máy</button></div>
   <div class="diff row"><button data-d="0">Dễ</button><button data-d="1" class="on">Vừa</button><button data-d="2">Khó</button></div>
@@ -610,7 +610,8 @@ const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t<.5?2*t*t:
 // ================= PHYSICS (fixed timestep, dùng chung cho mô phỏng & dự báo) =================
 const PHYS_DT=1/120, G=10.5, K=0.17; // rơi nhanh, dứt khoát hơn: vận tốc rơi giới hạn ~7.9 m/s
 // trả về 0: không va chạm, 1: chạm lưới, 2: chạm cột lưới
-function stepPhys(p,v,dt,noColl){
+function stepPhys(p,v,dt,noColl,sp){
+  if(sp&&sp.a){ v.x+=sp.a*dt; sp.a*=Math.max(0,1-dt*1.1); if(Math.abs(sp.a)<0.02) sp.a=0; } // cầu xoáy: lực ngang giảm dần (cong như sút ZD)
   const s=Math.hypot(v.x,v.y,v.z);
   v.x-=K*s*v.x*dt; v.y-=(G+K*s*v.y)*dt; v.z-=K*s*v.z*dt;
   const pz=p.z; p.x+=v.x*dt; p.y+=v.y*dt; p.z+=v.z*dt;
@@ -624,7 +625,8 @@ function stepPhys(p,v,dt,noColl){
 }
 const _pp=new THREE.Vector3(), _pv=new THREE.Vector3();
 // dự báo điểm rơi: cùng hàm tích phân, không side-effect (dùng vector tạm riêng)
-function predictLanding(p0,v0,maxT=4.5){ _pp.copy(p0); _pv.copy(v0); for(let t=0;t<maxT;t+=PHYS_DT){ stepPhys(_pp,_pv,PHYS_DT); if(_pp.y<=0.02) return {x:_pp.x,z:_pp.z,t:t+PHYS_DT}; } return null; }
+const _spT={a:0}, _spA={a:0}, _spB={a:0}, _spC={a:0}, _spD={a:0}; const spinOf=p=>{ _spT.a=(p===S.pos&&S.sp)?S.sp.a:0; return _spT; };
+function predictLanding(p0,v0,maxT=4.5,spA){ _pp.copy(p0); _pv.copy(v0); const sp=spinOf(p0); if(spA!==undefined) sp.a=spA; for(let t=0;t<maxT;t+=PHYS_DT){ stepPhys(_pp,_pv,PHYS_DT,false,sp); if(_pp.y<=0.02) return {x:_pp.x,z:_pp.z,t:t+PHYS_DT}; } return null; }
 function predictPath(p0,v0,T){ const pts=[]; _pp.copy(p0); _pv.copy(v0); for(let t=0;t<T;t+=PHYS_DT){ stepPhys(_pp,_pv,PHYS_DT); pts.push(_pp.x,_pp.y,_pp.z); if(_pp.y<=0.02) break; } return pts; }
 function simulate(from, dir, s, ang){
   const p=from.clone(), v=new THREE.Vector3(dir.x*s*Math.cos(ang), s*Math.sin(ang), dir.z*s*Math.cos(ang));
@@ -764,7 +766,14 @@ const AM={clip:null,ctx:null, vol:{master:.8,music:.35,sfx:.85,crowd:.4,ambient:
       while(tr.next<t+0.14){ if(tr.stopAt && tr.next>tr.stopAt) break; def.fn(tr.step,tr.next,tr.g,sp); tr.step++; tr.next+=sp;
         if(def.once && tr.step>=def.once){ const nx=def.then; setTimeout(()=>{ if(this.cur===k) this.music(nx); },50); tr.stopAt=tr.next+0.5; break; } } } },
   // 2 bình luận viên: Anh Tèo (nam, giọng trầm) & Chị Bông (nữ, giọng cao). text có thể là [[ai,câu],...] để 2 người đối đáp
-  SPK:{m:{name:'Anh Tèo',pitch:0.55,rate:1.02,male:true},f:{name:'Chị Bông',pitch:1.35,rate:1.15,male:false}},
+  SPK:{m:{name:'Anh Tèo',pitch:0.6,rate:1.32,male:true},f:{name:'Chị Bông',pitch:1.4,rate:1.38,male:false}}, // nói nhanh hơn kiểu BLV hài
+  TEO_LINES:[{c:[0],t:'Bá khí vi ci eo!'},{c:[1,2],t:'Đánh vậy chơi một mình đi má!'},{c:[3],t:'Có thân đâu mà đánh nhanh vậy trời!'},{c:[4],t:'Độc! Nhanh!'}],
+  teoPlay(n){ const L=this.TEO_LINES[n|0]; if(!L||!this.ctx||this.muted||!this.voiceOn) return; const bufs=L.c.map(i=>this.teo&&this.teo[i]); if(bufs.some(b=>!b)) return; const ctx=this.ctx, now=performance.now();
+    let at=ctx.currentTime, total=0; for(const b of bufs){ const src=ctx.createBufferSource(); src.buffer=b; const g=ctx.createGain(); g.gain.value=this.vol.voice*1.25; src.connect(g); g.connect(this.bus.master); src.start(at); at+=b.duration-0.05; total+=b.duration-0.05; }
+    const buf={duration:total};
+    if(window.speechSynthesis) speechSynthesis.cancel(); this.lastCmt=now+buf.duration*1000; // giữ im giọng máy trong lúc anh Tèo nói
+    if(this.duck){ const t=ctx.currentTime; this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(0.35,t,0.05); this.duck.gain.setTargetAtTime(1,t+buf.duration,0.3); }
+    const cap=document.getElementById('cmtCap'); if(cap){ cap.textContent='🎙👨 Anh Tèo: '+L.t; cap.classList.add('on'); clearTimeout(cap._t); cap._t=setTimeout(()=>cap.classList.remove('on'),buf.duration*1000+400); } },
   cmt(text,prio=false){ const now=performance.now(); if(!prio && (now-(this.lastCmt||0)<2600 || (window.speechSynthesis&&speechSynthesis.speaking))) return; this.lastCmt=now;
     const lines= Array.isArray(text)? text : [[(this.nextSpk=this.nextSpk==='m'?'f':'m'),text]];
     if(prio && window.speechSynthesis) speechSynthesis.cancel();
@@ -772,7 +781,7 @@ const AM={clip:null,ctx:null, vol:{master:.8,music:.35,sfx:.85,crowd:.4,ambient:
     lines.forEach(([who,t])=>{ const sp=this.SPK[who]||this.SPK.m; setTimeout(()=>{ if(cap){ cap.textContent=(sp.male?'🎙👨 ':'🎙👩 ')+sp.name+': '+t; cap.classList.add('on'); clearTimeout(cap._t); cap._t=setTimeout(()=>cap.classList.remove('on'),2800); } },delay); delay+=Math.max(1500,t.length*75);
       this.say(t,true,sp); }); },
   say(text,queue=false,sp=null){ if(!this.voiceOn||this.muted||!window.speechSynthesis) return; if(!this.viVoice){ const vs=speechSynthesis.getVoices(); this.viVoice=vs.find(v=>/^vi/i.test(v.lang))||null; } if(!this.viVoice) return;
-    try{ if(!queue) speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); const vs=speechSynthesis.getVoices().filter(v=>/^vi/i.test(v.lang)); const mv=vs.find(v=>/nam|minh|male|an\b/i.test(v.name)); u.voice= sp&&sp.male&&mv? mv : this.viVoice; u.lang=this.viVoice.lang; u.rate=sp?sp.rate:1.12; u.pitch= sp? (sp.male&&mv?0.9:sp.pitch) : 1.05; u.volume=clamp(this.vol.voice*this.vol.master,0,1); speechSynthesis.speak(u); }catch(e){} }
+    try{ if(!queue) speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); const vs=speechSynthesis.getVoices().filter(v=>/^vi/i.test(v.lang)); const mv=vs.find(v=>/nam|minh|male|an\b/i.test(v.name)); u.voice= sp&&sp.male&&mv? mv : this.viVoice; u.lang=this.viVoice.lang; const hype=/!|ối|trời|đập|bay/i.test(text)?1:0; u.rate=clamp((sp?sp.rate:1.3)+hype*0.08+(Math.random()-.5)*0.1,0.8,1.6); u.pitch=clamp((sp? (sp.male&&mv?0.9:sp.pitch) : 1.05)+hype*0.12+(Math.random()-.5)*0.12,0.3,1.9); u.volume=clamp(this.vol.voice*this.vol.master,0,1); speechSynthesis.speak(u); }catch(e){} }
 };
 let pendingMusic='menu';
 const mf=m=>440*Math.pow(2,(m-69)/12);
@@ -1126,7 +1135,7 @@ function classifySwing(c,tgt,shoulder){
   if(rel>1.55) return 'over'; if(rel<0.75) return 'under'; return lx<0.1?'fore':'back';
 }
 const _pa=new THREE.Vector3(), _va=new THREE.Vector3();
-function predictAt(t){ _pa.copy(S.pos); _va.copy(S.vel); if(S.state==='serve_ready'||(S.vel.lengthSq()<1e-6&&S.pos.y<0.05)) return _pa.clone(); for(let x=0;x<t;x+=PHYS_DT){ stepPhys(_pa,_va,PHYS_DT); if(_pa.y<0.03) break; } return _pa.clone(); }
+function predictAt(t){ const _sq=_spA; _sq.a=S.sp?S.sp.a:0; _pa.copy(S.pos); _va.copy(S.vel); if(S.state==='serve_ready'||(S.vel.lengthSq()<1e-6&&S.pos.y<0.05)) return _pa.clone(); for(let x=0;x<t;x+=PHYS_DT){ stepPhys(_pa,_va,PHYS_DT,false,_sq); if(_pa.y<0.03) break; } return _pa.clone(); }
 function swingTheta(sw){ const t=sw.t; if(t<sw.tc){ const k=t/sw.tc; return sw.th0*(1-k*k); } const k=clamp((t-sw.tc)/(sw.dur-sw.tc),0,1); return sw.th1*Math.sin(k*Math.PI/2); }
 
 // ---- animation (rig thủ tục): chân IK + gait, thân, tay vợt, đầu nhìn cầu, biểu cảm
@@ -1267,7 +1276,7 @@ function riskEvent(c,dirX,dirZ,sev){ if(net.mode==='guest'||opts.fall===false||S
   if(r<pf) startFall(c,'fall',dirX,dirZ); else if(r<pf+ps) startFall(c,'stumble',dirX,dirZ); }
 function startFall(c,kind,dx,dz){ const l=Math.hypot(dx,dz)||1; c.fallLast=S.simT;
   c.fall={kind,t:0,dur:kind==='fall'?1.15:0.5,down:kind==='fall'?0.55:0.2,dx:dx/l,dz:dz/l,lock:kind==='fall'?0.75:0}; c.pendingHit=null;
-  if(kind==='fall'){ c.swing=null; ev({k:'fall',w:slotOf(c),kind,dx:+(dx/l).toFixed(2),dz:+(dz/l).toFixed(2)}); } else ev({k:'fall',w:slotOf(c),kind,dx:+(dx/l).toFixed(2),dz:+(dz/l).toFixed(2)});
+  if(kind==='fall'){ c.swing=null; if(Math.random()<0.7) cmt('fall'); ev({k:'fall',w:slotOf(c),kind,dx:+(dx/l).toFixed(2),dz:+(dz/l).toFixed(2)}); } else ev({k:'fall',w:slotOf(c),kind,dx:+(dx/l).toFixed(2),dz:+(dz/l).toFixed(2)});
 }
 // CHẠY NƯỚC RÚT QUÁ LÂU (giữ E): sau 2.5 s liên tục bắt đầu mệt, cứ mỗi 0.5 s có xác suất loạng choạng tăng dần; quá 4.5 s có thể té hẳn.
 // Chỉ host quyết định (dựa trên tốc độ thực), tôn trọng tuỳ chọn tắt té ngã, chỉ trong pha cầu. Thả E nghỉ là hồi sức nhanh.
@@ -1285,7 +1294,7 @@ function doJump(c){ if(c.fall && c.fall.lock>0) return false; if(c.y<=0 && c.jum
 function faceYaw(c,target,dt,k=10){ let d=target-c.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); c.g.rotation.y+=d*Math.min(1,dt*k); }
 
 // ================= GAME STATE =================
-const S={state:'title', server:'player', score:{player:0,ai:0}, pos:new THREE.Vector3(), vel:new THREE.Vector3(), lastHitter:null, crossed:false, isServe:false, boxSign:1, paused:false, interval:false, diff:1, timer:0, shake:0, hitStop:0,
+const S={sp:{a:0}, state:'title', server:'player', score:{player:0,ai:0}, pos:new THREE.Vector3(), vel:new THREE.Vector3(), lastHitter:null, crossed:false, isServe:false, boxSign:1, paused:false, interval:false, diff:1, timer:0, shake:0, hitStop:0,
   acc:0, simT:0, rally:0, lastPred:null, lastLand:null, lastErr:null, contacts:0, inFlight:false, serveAt:0};
 const DIFF=[{speed:3.3,react:0.46,err:0.17,smash:0.15,leave:0.15,name:'Dễ'},{speed:4.0,react:0.3,err:0.1,smash:0.33,leave:0.45,name:'Vừa'},{speed:4.7,react:0.17,err:0.05,smash:0.58,leave:0.8,name:'Khó'}]; // giảm nhẹ cả 3 mức sau playtest
 const msgEl=document.getElementById('msg'), serveHint=document.getElementById('serveHint');
@@ -1298,6 +1307,7 @@ function applyEv(e){ switch(e.k){
   case 'sfx': AM.sfx(e.n,{x:e.x,z:e.z,p:e.p}); break;
   case 'crowd': AM.crowd(e.n,e.i); crowd.react(e.n,e.team); if(e.n!=='ooh'){ setTimeout(()=>AM.horn(),200); setTimeout(()=>AM.fanWhistle(),450); } break;
   case 'voice': AM.cmt(e.txt,true); break;
+  case 'teo': AM.teoPlay(clamp(e.n|0,0,3)); break;
   case 'cmt': AM.cmt(Array.isArray(e.txt)?e.txt.filter(x=>Array.isArray(x)).map(([w,t])=>[w==='f'?'f':'m',String(t).slice(0,140)]):String(e.txt).slice(0,140),!!e.p); break;
   case 'emote': emote(byId(e.w),e.n,e.d); break;
   case 'fall': { const c=slotChar(e.w|0); if(c){ if(net.mode==='guest') c.fall={kind:e.kind,t:0,dur:e.kind==='fall'?1.15:0.5,down:e.kind==='fall'?0.55:0.2,dx:+e.dx||0,dz:+e.dz||0,lock:e.kind==='fall'?0.75:0};
@@ -1367,7 +1377,7 @@ function startServe(kind,power=0.6){ // SERVE_READY -> SERVE_WINDUP: thả cầu
 }
 
 // ---- tính cú đánh khi mặt vợt thực sự chạm cầu
-function shotFromContact(c, sw, aimX){
+function shotFromContact(c, sw, aimX, aimF=0){
   const sgn=-c.side, from=S.pos.clone(), rel=from.y-c.y, air=c.y>0.15;
   let type, to, angles, power=1;
   const q=sw.quality; // 0 (lệch tâm) .. 1 (chuẩn)
@@ -1388,22 +1398,29 @@ function shotFromContact(c, sw, aimX){
     else if(from.y>1.1){ type='clear'; to=new THREE.Vector3(tx,0,sgn*(3.2+pw*3.6+(over?0.8:0)+Math.random()*0.3)); angles= pw>=0.8?[18,24,30,38,48,58]: pw<0.55?[58,64,70,74]:[38,45,52,60,66]; }
     else { type='lift'; to=new THREE.Vector3(tx,0,sgn*(3.0+pw*3.6+(over?0.8:0)+Math.random()*0.3)); angles= pw>=0.8?[30,38,46,55,64]: pw<0.55?[62,68,72,76]:[45,55,62,70]; }
   }
+  // điều hướng xa/gần (giữ ↑ = sâu hơn, ↓ = ngắn hơn) — trong giới hạn sân, quá lực vẫn có thể ra ngoài
+  if(aimF && sw.type!=='serve'){ const z0=Math.abs(to.z), z1=clamp(z0*(1+0.18*aimF), 0.7, Math.max(z0,hl-0.2)); to.z=Math.sign(to.z)*z1; }
   // cú lệch tâm có thể ra ngoài hoặc đi lưới (đúng vật lý của quỹ đạo đã giải)
   if(q<0.35 && sw.type!=='serve'){ to.x*=1.25; to.z*=1+(Math.random()-.3)*0.25; }
   const sol=solveShot(from,to,angles, type==='net'||type==='shortserve'?0.04:0.12);
-  return {type, v:sol.v, power};
+  return {type, v:sol.v, power, to};
 }
 function doHit(c, sw){
   sw.hitDone=true;
   const off=Math.abs(sw.t-sw.tc); sw.quality=clamp(1-off/0.12,0,1);
   if(isHuman(c)){ sw.quality=Math.max(sw.quality,0.35); const pw=sw.power??0.6; if(pw>=SWEET_LO&&pw<=SWEET_HI) sw.quality=Math.max(sw.quality,0.75); } // lực chuẩn = cú đánh chính xác hơn
   let aimX;
-  if(isHuman(c)){ const ix = c===P ? inputNow()[0] : remoteIn(c)[0]; // khách nhìn ngược nên phím bị lật (đã xử lý trong remoteIn)
-    aimX= Math.abs(ix)>0.2 ? ix*2.0 : (oppAvgX(c)>0?-1.5:1.5)*(0.5+Math.random()*0.6); }
+  let aimF=0;
+  if(isHuman(c)){ const [ix,iz] = c===P ? inputNow() : remoteIn(c); // khách nhìn ngược nên phím bị lật (đã xử lý trong remoteIn)
+    aimX= Math.abs(ix)>0.2 ? ix*2.0 : (oppAvgX(c)>0?-1.5:1.5)*(0.5+Math.random()*0.6); aimF=clamp(-iz*c.side,-1,1); }
   else aimX = oppAvgX(c)>0 ? -1.0-Math.random()*1.4 : 1.0+Math.random()*1.4;
-  const sh=shotFromContact(c,sw,aimX);
-  S.vel.copy(sh.v); if(c===myChar()) showMsg(`${({clear:'Phông cầu',lift:'Lốp cầu',smash:'ĐẬP',jumpsmash:'NHẢY ĐẬP',drop:'Bỏ nhỏ',net:'Đẩy lưới',longserve:'Giao cao',shortserve:'Giao ngắn'})[sh.type]||sh.type} · lực ${Math.round((sw.power??0.6)*100)}% · ${Math.round(sh.v.length()*3.6*(sh.power||1))} km/h`,0.9); S.lastHitter=who(c); S.crossed=false; S.isServe = sw.type==='serve'; S.rally++; S.contacts++;
-  if(S.rally===8) cmt('rally8'); else if(S.rally===15) cmt('duo_rally'); else if((sh.type==='smash'||sh.type==='jumpsmash')) cmt(Math.random()<0.4?'duo_smash':sh.type); else if(Math.random()<0.25) cmt(sh.type);
+  const sh=shotFromContact(c,sw,aimX,aimF);
+  S.vel.copy(sh.v); S.sp.a=0;
+  // CẦU XOÁY (giữ Z): bay vòng cung rồi bẻ về đích — bắn lệch ra trước, lực xoáy kéo về (chỉnh vận tốc ngang cho đúng điểm rơi)
+  if(sw.spin && sw.type!=='serve'){ const A=3.6*(Math.sign(sh.to.x-S.pos.x)||(Math.random()<.5?-1:1));
+    for(let it=0;it<4;it++){ const l=predictLanding(S.pos,S.vel,4.5,A); if(!l) break; S.vel.x-=(l.x-sh.to.x)/Math.max(0.35,l.t); }
+    S.sp.a=A; S.lastSpin=1; if(!teo(0.35) && Math.random()<0.6) setTimeout(()=>cmt('spin'),350); } else S.lastSpin=0; if(c===myChar()) showMsg(`${(S.lastSpin?'🌀 Xoáy · ':'')+({clear:'Phông cầu',lift:'Lốp cầu',smash:'ĐẬP',jumpsmash:'NHẢY ĐẬP',drop:'Bỏ nhỏ',net:'Đẩy lưới',longserve:'Giao cao',shortserve:'Giao ngắn'})[sh.type]||sh.type} · lực ${Math.round((sw.power??0.6)*100)}% · ${Math.round(sh.v.length()*3.6*(sh.power||1))} km/h`,0.9); S.lastHitter=who(c); S.crossed=false; S.isServe = sw.type==='serve'; S.rally++; S.contacts++;
+  if(S.rally===8) cmt('rally8'); else if(S.rally===15) cmt('duo_rally'); else if((sh.type==='smash'||sh.type==='jumpsmash')){ if(!teo(sh.type==='jumpsmash'?0.6:0.4)) cmt(Math.random()<0.4?'duo_smash':sh.type); } else if(Math.random()<0.25) cmt(sh.type);
   if(S.state==='serve_windup') S.state='rally';
   const land=predictLanding(S.pos,S.vel); S.lastPred=land; S.lastLand=null;
   const big=sh.type==='smash'||sh.type==='jumpsmash';
@@ -1420,12 +1437,12 @@ function oppAvgX(c){ const o=chars().filter(x=>x.side!==c.side); return o.reduce
 function aiState(c){ return c.ai||(c.ai={target:new THREE.Vector3(),react:0,hitT:0,hitPos:null,plan:false,willLeave:false,swingErr:0,kind:'auto',jump:false}); }
 function planTeam(side){
   const d=DIFF[S.diff], team=chars().filter(c=>c.side===side); team.forEach(c=>aiState(c).plan=false);
-  _pp.copy(S.pos); _pv.copy(S.vel); let best=null, t=0; const wantSmash=Math.random()<d.smash;
+  _pp.copy(S.pos); _pv.copy(S.vel); _spB.a=S.sp?S.sp.a:0; let best=null, t=0; const wantSmash=Math.random()<d.smash;
   // chọn điểm đỡ mà người gần nhất CHẠY KỊP (tính thời gian phản xạ + tốc độ), ưu tiên điểm cao dễ đánh
   const spd=d.speed||4, reach=0.75, tReact=d.react||0.2;
   const canReach=(p,tt)=>team.some(c=>{ const dd=Math.max(0,Math.hypot(c.g.position.x-p.x,c.g.position.z-p.z)-reach); return dd/(c===P2?4.6:spd)+tReact+0.12<=tt; });
   let fallback=null;
-  for(;t<4;t+=PHYS_DT){ stepPhys(_pp,_pv,PHYS_DT); if(_pp.y<0.02) break;
+  for(;t<4;t+=PHYS_DT){ stepPhys(_pp,_pv,PHYS_DT,false,_spB); if(_pp.y<0.02) break;
     if(_pp.z*side>0.5 && _pv.y<0){ const y=_pp.y;
       if(wantSmash && y<3.0 && y>2.5 && !best && canReach(_pp,t)) { best={t,p:_pp.clone(),jump:true}; continue; }
       if(y<2.35 && y>0.3){ const ok=canReach(_pp,t), sc=(ok?10:0)+Math.min(y,1.6);
@@ -1465,25 +1482,49 @@ function aiTick(c,dt){
 
 // ---- POINT
 const CMT={
-  smash:['Ối giời ơi, cú đập như búa bổ!','Đập! Đập cực mạnh!','Cú đập này đối thủ chỉ biết đứng nhìn!'],
-  jumpsmash:['Bay người lên đập! Quá đẳng cấp!','Nhảy đập như vận động viên chuyên nghiệp!','Trời ơi, nhảy cao như con sóc!'],
-  drop:['Bỏ nhỏ tinh tế quá!','Một cú bỏ nhỏ khéo léo!'],
-  net:['Đẩy lưới sát sạt!','Cầu lướt sát mép lưới!'],
-  clear:['Phông cầu về cuối sân!','Một cú phông sâu!'],
-  shortserve:['Giao cầu ngắn, sát vạch!'],longserve:['Giao cầu cao về cuối sân!'],
-  rally8:['Pha cầu kéo dài, khán giả nín thở!','Hai tay vợt đang so kè từng cú!'],
-  rally15:['Trời đất ơi, đôi công không ai chịu ai!','Pha cầu siêu dài, cả khán đài như vỡ òa!'],
-  net_fault:['Ôi, cầu lên lưới mất rồi!'],out:['Cầu bay ra ngoài, tiếc quá!'],
+  smash:['Ối giời ơi, cú đập như búa bổ!','Đập cái này xong chắc phải đền cái sàn!','Cầu bay nhanh hơn tốc độ đòi nợ!','Đối thủ chưa kịp chớp mắt, cầu đã nằm đất!',
+    'Đập mạnh vậy, quả cầu chắc đang gọi cấp cứu!','Một cú đập, ba hộ dân giật mình!','Trời ơi, đập như thù lâu năm!','Cú này mà trúng mặt thì mai khỏi đi làm!','Bùm! Tôi nghe được tiếng cầu khóc!'],
+  jumpsmash:['Bay người lên đập! Tưởng siêu nhân phố cổ!','Nhảy cao thế, tiền điện trên trần cũng thấy!','Nhảy lên như thằng em thấy cơm sườn!','Cất cánh! Đề nghị kiểm soát không lưu vào cuộc!',
+    'Nhảy đập kiểu này, đầu gối chắc đang viết đơn nghỉ việc!','Lên không trung, xuống chiến thắng, đẹp như phim chưởng!','Anh này ăn lò xo thay cơm hả trời!'],
+  drop:['Bỏ nhỏ tinh tế như cách người yêu cũ rời đi!','Nhẹ như lông hồng, đau như đứt ruột!','Bỏ nhỏ thế này thì đối thủ chạy rớt dép!','Cầu rơi nhẹ như tiền lương rơi khỏi ví!',
+    'Một cú bỏ nhỏ, đối thủ phải chạy như bị chó đuổi!','Khéo quá, khéo như bà bán xôi gói xôi!','Nhẹ nhàng, tình cảm, mà sát thương cao!'],
+  net:['Đẩy lưới sát sạt, lưới cũng phải giật mình!','Cầu lướt mép lưới như xe máy lách giờ cao điểm!','Sát lưới đến mức tôi phải đeo kính lên nhìn!','Cầu hôn nhẹ mép lưới rồi đi!','Đẩy lưới kiểu này là có tập ở nhà!'],
+  clear:['Phông cầu về cuối sân, đi chợ cũng không xa bằng!','Cầu bay cao như giá nhà Hà Nội!','Phông sâu tận cuối sân, đối thủ đi bộ ra đón!','Một cú phông cầu, câu giờ chuyên nghiệp!','Cao quá, chim sẻ phải né!'],
+  lift:['Lốp cao lên trời, mời bạn bay lên đập!','Lốp cầu phòng thủ, chậm mà chắc!','Câu giờ như sinh viên đợi lương về!','Lốp kiểu này là đang thở dốc rồi!'],
+  shortserve:['Giao cầu ngắn, sát vạch như đỗ xe máy trước cửa nhà người ta!','Giao ngắn, nhẹ, nham hiểm!','Giao cầu khéo như rót trà đá!'],
+  longserve:['Giao cầu cao về cuối sân!','Giao cao vút, chim bồ câu trên mái suýt bị trúng!','Giao kiểu này là mời đối thủ chạy bộ buổi sáng!'],
+  spin:['Cầu xoáy! Cong như đường về nhà sau tăng ba!','Ui, cầu cua gắt như xe ôm vào hẻm!','Đường cầu cong éo le như chuyện tình tôi!','Xoáy kiểu này thì trọng tài cũng chóng mặt!','Cầu bẻ lái! Không ai báo trước!'],
+  fall:['Ối, té rồi! Sân hôm nay hơi trơn hay do chân lạ đường?','Ngã một cái, khán giả thót tim, người chơi thì xấu hổ!','Không sao không sao, té là để đứng dậy... chậm một chút!','Chạy hăng quá, đôi chân xin nghỉ giải lao!','Úi, mặt đất vừa ôm anh ấy một cái!'],
+  rally8:['Pha cầu kéo dài, khán giả nín thở!','Hai tay vợt so kè từng cú, tôi so kè với cơn đói!','Đánh qua đánh lại như hai bà hàng xóm cãi nhau!','Rally dài thế này, chắc phải phát thêm nước!','Không ai chịu ai, như vợ chồng tranh cái điều khiển!'],
+  rally15:['Trời đất ơi, đôi công không ai chịu ai!','Pha cầu dài tới mức phở dưới quán nguội luôn rồi!','Khán đài sắp vỡ òa, còn tôi sắp vỡ giọng!'],
+  net_fault:['Ôi, cầu lên lưới mất rồi!','Lưới thắng cú này!','Cầu đi thẳng vào lưới như tôi đi thẳng vào tủ lạnh!'],
+  out:['Cầu bay ra ngoài, tiếc quá!','Ra ngoài rồi, cầu đi thăm khán giả!','Cầu đi lạc, chắc đi mua trà đá!'],
   start:[[['m','Xin chào quý vị, tôi là Tèo, bình luận viên đẹp trai nhất phố!'],['f','Còn tôi là Bông, người phải ngồi cạnh anh Tèo. Trận đấu bắt đầu!']],
-          [['f','Chào mừng quý vị đến với giải Phố Phường Open!'],['m','Hôm nay trời đẹp, cầu bay, khán giả la, tôi thì chưa ăn sáng!']]],
+          [['f','Chào mừng quý vị đến với giải Phố Phường Open!'],['m','Hôm nay trời đẹp, cầu bay, khán giả la, tôi thì chưa ăn sáng!']],
+          [['m','Giải đấu hôm nay được tài trợ bởi... ừm, lòng nhiệt huyết!'],['f','Và vài ly trà đá miễn phí của cô Tư!']],
+          [['f','Chào quý vị! Sân đã sẵn sàng, khán giả đã sẵn sàng!'],['m','Còn tôi thì vẫn đang tìm dép!']]],
   duo_smash:[[['m','Đập kiểu này thì sàn cũng phải xin hàng!'],['f','Anh Tèo đập muỗi còn trượt, ở đó mà khen!']],
-             [['f','Ối, cú đập rung cả khán đài!'],['m','Tôi tưởng động đất, suýt chạy ra ngoài!']]],
+             [['f','Ối, cú đập rung cả khán đài!'],['m','Tôi tưởng động đất, suýt chạy ra ngoài!']],
+             [['m','Cú đập đó mà vào ổ gà là lấp luôn ổ gà!'],['f','Đề nghị phường mời anh ấy đi vá đường!']],
+             [['f','Mạnh quá anh Tèo ơi!'],['m','Mạnh như cà phê đen không đường của tôi!']]],
   duo_rally:[[['m','Đánh lâu thế này chắc hai người không định về ăn cơm!'],['f','Cơm nguội hết rồi anh ơi!']],
-             [['f','Pha cầu dài hơn cả bài phát biểu của tổ trưởng dân phố!'],['m','Mà hay hơn nhiều nha chị!']]],
+             [['f','Pha cầu dài hơn cả bài phát biểu của tổ trưởng dân phố!'],['m','Mà hay hơn nhiều nha chị!']],
+             [['m','Tôi bắt đầu thấy mỏi cổ vì quay qua quay lại!'],['f','Anh ngồi yên giùm em cái!']]],
   duo_miss:[[['m','Ôi, hụt rồi! Vợt đó chắc mượn hàng xóm!'],['f','Chắc tại đôi dép, không phải tại người đâu!']],
-            [['f','Trượt một chút xíu thôi!'],['m','Một chút xíu bằng cả cây số!']]]};
+            [['f','Trượt một chút xíu thôi!'],['m','Một chút xíu bằng cả cây số!']],
+            [['m','Vung vợt như đuổi ruồi!'],['f','Mà ruồi cũng không trúng luôn!']],
+            [['f','Thôi không sao, lần sau làm lại!'],['m','Câu đó tôi nói với crush mười lần rồi!']]]};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function cmt(key,prio){ const a=CMT[key]; if(a) ev({k:'cmt',txt:pick(a),p:prio?1:0}); }
+// chọn câu không lặp: mỗi nhóm xài hết lượt mới quay lại, và tránh câu vừa nói gần đây (toàn cục)
+const _cmtBag={}, _cmtRecent=[];
+function pickCmt(key){ const a=CMT[key]; if(!a||!a.length) return null; let bag=_cmtBag[key]; if(!bag||!bag.length){ bag=_cmtBag[key]=a.map((_,i)=>i).sort(()=>Math.random()-.5); }
+  for(let tries=0;tries<bag.length;tries++){ const i=bag.shift(); const id=key+i; if(!_cmtRecent.includes(id)||bag.length===0){ _cmtRecent.push(id); if(_cmtRecent.length>12) _cmtRecent.shift(); return a[i]; } bag.push(i); } return a[bag.shift()]; }
+const _teo={bag:[],last:-1,t:-99};
+function teo(chance){ return false; // đã bỏ phát câu thu âm (giọng mẫu chỉ để tham chiếu)
+  if(Math.random()>chance) return false; const now=performance.now()/1000; if(now-_teo.t<11) return false;
+  if(!_teo.bag.length){ _teo.bag=[0,1,2,3].sort(()=>Math.random()-.5); if(_teo.bag[0]===_teo.last) _teo.bag.push(_teo.bag.shift()); }
+  const n=_teo.bag.shift(); _teo.last=n; _teo.t=now; ev({k:'teo',n}); return true; }
+function cmt(key,prio){ const t=pickCmt(key); if(t) ev({k:'cmt',txt:t,p:prio?1:0}); }
 let cmtMissCd=0;
 function point(winner, reason){
   if(S.state!=='rally' && S.state!=='serve_windup') return;
@@ -1502,7 +1543,7 @@ function point(winner, reason){
   const sv=S.score[S.server], rc=S.score[S.server==='player'?'ai':'player'];
   const wn=NAME[winner]||(winner==='player'?'Bạn':'Máy'); const hype=pick([`Điểm về cho ${wn}!`,`${wn} ghi điểm!`,`Quá hay, ${wn} có điểm!`,`${wn} lấy điểm này!`]);
   ev({k:'voice',txt: S.breakLong?`${sv} ${rc}. Nghỉ giữa hiệp, mời quý vị làm ly trà đá.`: (w>=20||l>=20) && Math.abs(w-l)<=1 ? `${reason.replace(/[!💥🔥]/g,'')}. ${sv} ${rc}. Căng như dây đàn!` : `${reason.replace(/[!💥🔥]/g,'')}. ${hype} ${sv} ${rc}`});
-  if((/ngoài|lưới|hụt/i.test(reason)) && Math.random()<0.45) setTimeout(()=>cmt('duo_miss'),2600);
+  if((/ngoài|lưới|hụt/i.test(reason)) && Math.random()<0.45) setTimeout(()=>cmt('duo_miss'),2600); else if(S.rally>=6) setTimeout(()=>teo(0.5),2400);
   S.rally=0;
 }
 function endGame(winner,w,l){
@@ -1544,7 +1585,7 @@ function physicsTick(frameDt){
   while(S.acc>=PHYS_DT && steps<12){
     const f0=steps/Math.max(total,1), f1=(steps+1)/Math.max(total,1);
     _s0.copy(S.pos); const pz=S.pos.z;
-    const evn=stepPhys(S.pos,S.vel,PHYS_DT); S.acc-=PHYS_DT; steps++;
+    const evn=stepPhys(S.pos,S.vel,PHYS_DT,false,S.sp); S.acc-=PHYS_DT; steps++;
     if(evn===1 && !S.netT){ S.netT=1; ev({k:'sfx',n:'net',x:S.pos.x,z:0}); if(S.state==='rally') ev({k:'crowd',n:'ooh'}); }
     if(evn===2){ ev({k:'sfx',n:'post',x:S.pos.x,z:0}); }
     if((pz>0)!==(S.pos.z>0) && S.pos.y>=NET_H) S.crossed=true;
@@ -1573,7 +1614,7 @@ function landed(){
 // ================= INPUT =================
 const keys={}; let jumpQueued=false;
 // BINDING THEO ACTION (V2.3): mũi tên di chuyển, D/S/A = 3 cú đánh (thay F/G/H cũ), Space = nhảy (duy nhất)
-const KEYMAP={ MOVE_UP:['ArrowUp'], MOVE_DOWN:['ArrowDown'], MOVE_LEFT:['ArrowLeft'], MOVE_RIGHT:['ArrowRight'], SHOT_1:['KeyD'], SHOT_2:['KeyS'], SHOT_3:['KeyA'], JUMP:['Space'], SPRINT:['KeyE'] };
+const KEYMAP={ MOVE_UP:['ArrowUp'], MOVE_DOWN:['ArrowDown'], MOVE_LEFT:['ArrowLeft'], MOVE_RIGHT:['ArrowRight'], SHOT_1:['KeyD'], SHOT_2:['KeyS'], SHOT_3:['KeyA'], JUMP:['Space'], SPRINT:['KeyE'], SPIN:['KeyZ'] };
 const SPRINT_MUL=1.3; // giữ E: chạy nhanh hơn 30% (cùng thông số cho mọi người chơi, host áp dụng)
 const SHOT_KIND={SHOT_1:'auto',SHOT_2:'drop',SHOT_3:'lob'};
 const actionOf=code=>{ for(const a in KEYMAP) if(KEYMAP[a].includes(code)) return a; return null; };
@@ -1612,10 +1653,11 @@ addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; if(charge) cha
 function tryHit(kind,power=0.6){
   if(!inGame()||S.paused) return;
   const me=myChar();
-  if(net.mode==='guest'){ send({t:'hit',k:kind,p:power}); if(S.state==='rally' && !me.swing){ startSwing(me,kind,undefined,undefined,power); } return; }
-  humanHit(me,kind,power);
+  const spin=held('SPIN');
+  if(net.mode==='guest'){ send({t:'hit',k:kind,p:power,z:spin?1:0}); if(S.state==='rally' && !me.swing){ startSwing(me,kind,undefined,undefined,power); } return; }
+  humanHit(me,kind,power,spin);
 }
-function humanHit(c,kind,power=0.6){
+function humanHit(c,kind,power=0.6,spin=false){ c.wantSpin=!!spin;
   if(S.state==='serve_ready' && serverChar()===c){ startServe(kind,power); return; }
   if(S.state!=='rally') return;
   // input buffer: cầu còn chưa tới tầm thì giữ lệnh tối đa assist().buf giây rồi mới vung (không tự đánh khi không bấm)
@@ -1623,11 +1665,11 @@ function humanHit(c,kind,power=0.6){
   if(ta!==null && ta-tc>0.01 && ta-tc<=assist().buf){ c.pendingHit={kind,power,at:S.simT+(ta-tc)}; return; }
   swingNow(c,kind,power);
 }
-function swingNow(c,kind,power){ c.pendingHit=null; if(c.fall && c.fall.lock>0) return; if(startSwing(c,kind,undefined,undefined,power)){ c.swing.human=true; ev({k:'swing',w:slotOf(c),kind,type:c.swing.type,tg:c.swing.target.toArray()}); } }
+function swingNow(c,kind,power){ c.pendingHit=null; if(c.fall && c.fall.lock>0) return; if(startSwing(c,kind,undefined,undefined,power)){ c.swing.human=true; c.swing.spin=!!c.wantSpin; ev({k:'swing',w:slotOf(c),kind,type:c.swing.type,tg:c.swing.target.toArray()}); } }
 const _ap=new THREE.Vector3(), _av=new THREE.Vector3();
 function arriveTime(c){ // thời điểm cầu vào vùng với tay của nhân vật (vai ~1.3 m, tầm ~1.05 m)
-  _ap.copy(S.pos); _av.copy(S.vel); const px=c.g.position.x, pz=c.g.position.z, sy=1.3+c.y;
-  for(let t=0;t<1.2;t+=PHYS_DT){ if(Math.hypot(_ap.x-px,_ap.y-sy,_ap.z-pz)<1.05) return t; stepPhys(_ap,_av,PHYS_DT); if(_ap.y<0.05) return null; } return null; }
+  _ap.copy(S.pos); _av.copy(S.vel); _spC.a=S.sp?S.sp.a:0; const px=c.g.position.x, pz=c.g.position.z, sy=1.3+c.y;
+  for(let t=0;t<1.2;t+=PHYS_DT){ if(Math.hypot(_ap.x-px,_ap.y-sy,_ap.z-pz)<1.05) return t; stepPhys(_ap,_av,PHYS_DT,false,_spC); if(_ap.y<0.05) return null; } return null; }
 function pendingTick(){ for(const c of chars()){ const h=c.pendingHit; if(!h) continue; if(S.state!=='rally'){ c.pendingHit=null; continue; } if(S.simT>=h.at) swingNow(c,h.kind,h.power); } }
 function tryJump(){ if(!inGame()||S.paused) return; if(S.state!=='rally') return; if(net.mode==='guest'){ send({t:'jump'}); return; } doJump(P); }
 const touch={x:0,y:0};
@@ -1734,7 +1776,7 @@ const NPC_NAMES={'Anh Đô Vật':['Anh Đô Vật','Tèo Đô Vật','Big Tèo'
 function randomNPC(slot){ const keys=Object.keys(PRESETS), k=keys[Math.floor(Math.random()*keys.length)], sk=Object.assign({},PRESETS[k]);
   if(Math.random()<0.5) sk.shirt=CLOTH[Math.floor(Math.random()*CLOTH.length)]; if(Math.random()<0.3) sk.racket=CLOTH[Math.floor(Math.random()*CLOTH.length)];
   const nl=NPC_NAMES[k]||['NPC']; const nm=nl[Math.floor(Math.random()*nl.length)]; setSlotChar(slot,sk,nm); return nm; }
-function startMatch(){ if(net.mode!=='ai') setDoubles(net.max===4||!!net.coop); charge=null; S.matchEpoch=(S.matchEpoch|0)+1; for(const c of chars()){ c.fall=null; c.pendingHit=null; c.swing=null; }
+function startMatch(){ if(net.mode!=='ai') setDoubles(net.max===4||!!net.coop); S.sp.a=0; charge=null; S.matchEpoch=(S.matchEpoch|0)+1; for(const c of chars()){ c.fall=null; c.pendingHit=null; c.swing=null; }
   if(net.mode==='ai' && document.getElementById('ckRand').checked){ NAME.ai=randomNPC(1); if(S.doubles){ randomNPC(2); randomNPC(3); } }
   else if(net.mode==='ai'){ NAME.ai='MÁY'; }
   if(net.mode==='host'){ net.bot=net.bot||{}; // phòng online: máy ở chỗ trống cũng random NPC (theo ô 🎲 của chủ phòng)
@@ -1922,7 +1964,7 @@ function onData(m,slot){
     if(m.t==='hello'){ if((m.ver|0)!==NET_VER) say('⚠️ Bạn vừa vào đang dùng bản game khác – bảo bạn ấy tải lại trang (Ctrl+Shift+R)',4); net.names[slot]=cleanName(m.name); setSlotChar(slot,sanitizeSkin(m.skin),net.names[slot]); broadcastRoster(); status(lobbyText(),net.code); }
     else if(m.t==='chat'){ const nm=net.names[slot]||DEF_NAME[slot], x=String(m.x||'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,80); if(x){ chatShow(nm,x); send({t:'chat',n:nm,x}); } }
     else if(m.t==='in'){ net.inp[slot]={ix:clamp(+m.ix||0,-1,1),iz:clamp(+m.iz||0,-1,1),sp:m.sp===1}; }
-    else if(m.t==='hit'){ if(!S.paused) humanHit(c,m.k==='drop'?'drop':m.k==='lob'?'lob':'auto',clamp(+m.p||0.6,POW_MIN,1)); }
+    else if(m.t==='hit'){ if(!S.paused) humanHit(c,m.k==='drop'?'drop':m.k==='lob'?'lob':'auto',clamp(+m.p||0.6,POW_MIN,1),m.z===1); }
     else if(m.t==='jump'){ if(S.state==='rally' && !S.paused) doJump(c); }
     else if(m.t==='reqpause'){ setPaused(!!m.v,cleanName(m.by)); }
     else if(m.t==='rv_req'){ rvRequest(slot); }
@@ -1935,7 +1977,7 @@ function onData(m,slot){
     status(net.max===4?`Đã vào phòng – bạn ở đội ${net.slot%2?'XANH':'ĐỎ'}${net.slot===2?' cùng chủ phòng':''}. Chờ chủ phòng...`:'Đã vào phòng! Chờ chủ phòng...'); return; }
   if(m.t==='roster'){ net.humans=new Set((m.h||[]).map(x=>x|0)); for(const [i,nm,sk] of (m.r||[])){ if(i<0||i>3) continue; net.names[i]=nm?cleanName(nm):''; if(!nm) delete net.names[i];
       if(i===net.slot) continue; setSlotChar(i, sk?sanitizeSkin(sk):(DEF_SKIN[i]||PRESETS['Street Player']), nm?cleanName(nm):DEF_NAME[i]); } setLabels(); return; }
-  if(m.t==='st'){ R.c=m.c; if(!!m.d!==S.doubles) setDoubles(!!m.d);
+  if(m.t==='st'){ R.c=m.c; S.sp.a=clamp(+m.sp||0,-8,8); if(!!m.d!==S.doubles) setDoubles(!!m.d);
     const np=new THREE.Vector3().fromArray(m.s); if(np.distanceTo(S.pos)>0.35 || m.st!=='rally') S.pos.copy(np); else S.pos.lerp(np,0.5); S.vel.fromArray(m.v);
     if(m.sc[0]!==S.score.player||m.sc[1]!==S.score.ai){ S.score.player=m.sc[0]; S.score.ai=m.sc[1]; updateScore(); }
     S.state=m.st; S.lastHitter=m.lh; S.server=m.sv; S.boxSign=m.bx; S.inFlight=!!m.fl; S.serverC=slotChar(m.sk|0); }
@@ -1961,14 +2003,33 @@ const PATH_N=240, pathPos=new Float32Array(PATH_N*3), pathGeo=new THREE.BufferGe
 const pathMat=new THREE.PointsMaterial({color:0xfff2a8,size:0.09,transparent:true,opacity:0.8,depthWrite:false});
 const pathDots=new THREE.Points(pathGeo,pathMat); pathDots.frustumCulled=false; pathDots.visible=false; scene.add(pathDots);
 const _qp=new THREE.Vector3(), _qv=new THREE.Vector3();
+// VÒNG NGẮM (kiểu sút FC): hiện khi đang giữ lực — mũi tên trái/phải chọn hướng, lên/xuống chọn xa/gần; giữ Z thì đường ngắm cong (cầu xoáy)
+const AIM_N=20, aimPos=new Float32Array(AIM_N*3), aimGeo=new THREE.BufferGeometry(); aimGeo.setAttribute('position',new THREE.BufferAttribute(aimPos,3));
+const aimLineMat=new THREE.PointsMaterial({color:0xffffff,size:0.11,transparent:true,opacity:0.9,depthWrite:false});
+const aimLine=new THREE.Points(aimGeo,aimLineMat); aimLine.frustumCulled=false; aimLine.visible=false; scene.add(aimLine);
+const aimMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,depthWrite:false});
+const aimRing=new THREE.Group(); aimRing.rotation.x=-Math.PI/2; aimRing.position.y=0.04; aimRing.visible=false; scene.add(aimRing);
+const aimDark=new THREE.MeshBasicMaterial({color:0x1b1b1b,transparent:true,opacity:0.55,depthWrite:false});
+aimRing.add(new THREE.Mesh(new THREE.RingGeometry(0.27,0.47,32),aimDark), new THREE.Mesh(new THREE.RingGeometry(0.31,0.43,32),aimMat), new THREE.Mesh(new THREE.CircleGeometry(0.075,16),aimMat));
+for(const r of [0,1,2,3]){ const t=new THREE.Mesh(new THREE.PlaneGeometry(0.05,0.2),aimMat); const a=r*Math.PI/2; t.position.set(Math.cos(a)*0.56,Math.sin(a)*0.56,0); t.rotation.z=a+Math.PI/2; aimRing.add(t); }
+const AIM_BASE={auto:4.6,drop:1.9,lob:5.8};
+function updateAim(){ const me=myChar(); if(!charge||!me||!inGame()||S.paused){ aimRing.visible=aimLine.visible=false; return; }
+  const [ix,iz]=inputNow(), sgn=-me.side, aimF=clamp(-iz*me.side,-1,1), spin=held('SPIN');
+  const isServe=S.state==='serve_ready'; const base=isServe?(charge.kind==='drop'?2.4:5.6):AIM_BASE[charge.kind]||4.6;
+  const tx=isServe?S.boxSign*1.0:(Math.abs(ix)>0.2?clamp(ix*2.0,-courtW()+0.15,courtW()-0.15):0), tz=sgn*clamp(base*(1+(isServe?0:0.18*aimF)),0.7,hl-0.2);
+  aimRing.visible=aimLine.visible=true; aimRing.position.x=tx; aimRing.position.z=tz; const pul=1.15*(1+Math.sin(performance.now()/120)*0.04); aimRing.scale.setScalar(pul);
+  const col=spin?0xc77dff:(Math.abs(ix)>0.2||Math.abs(iz)>0.2)?0xffd84d:0xffffff; aimMat.color.setHex(col); aimLineMat.color.setHex(col);
+  const sx=me.g.position.x, sz=me.g.position.z, bend=spin?-(Math.sign(tx-sx)||1)*1.6:0;
+  for(let i=0;i<AIM_N;i++){ const u=i/(AIM_N-1); aimPos[i*3]=sx+(tx-sx)*u+bend*4*u*(1-u); aimPos[i*3+1]=0.05+Math.sin(u*Math.PI)*(charge.kind==='lob'?2.2:charge.kind==='drop'?0.9:1.3); aimPos[i*3+2]=sz+(tz-sz)*u; }
+  aimGeo.attributes.position.needsUpdate=true; }
 // ĐIỂM ĐÓN: nơi cầu RƠI XUỐNG ngang tầm vợt (cao ~1.75 m) bên sân mình — chỗ nên đứng để đánh, khác điểm chạm đất
 const icMat=new THREE.MeshBasicMaterial({color:0x48d8ff,transparent:true,opacity:.9,depthWrite:false});
 const icMark=new THREE.Group(); icMark.rotation.x=-Math.PI/2; icMark.position.y=0.035; icMark.visible=false; scene.add(icMark);
 icMark.add(new THREE.Mesh(new THREE.RingGeometry(0.55,0.66,40),icMat), new THREE.Mesh(new THREE.CircleGeometry(0.55,40),new THREE.MeshBasicMaterial({color:0x48d8ff,transparent:true,opacity:.18,depthWrite:false})));
 const icDot=new THREE.Mesh(new THREE.SphereGeometry(0.06,10,8),new THREE.MeshBasicMaterial({color:0x48d8ff})); icDot.visible=false; scene.add(icDot);
 const HIT_H=1.75; let icPt=null; const _ic={x:0,y:0,z:0,t:0};
-function updatePath(show){ icPt=null; if(!show){ pathDots.visible=false; return null; } _qp.copy(S.pos); _qv.copy(S.vel); let n=0, k=0, land=null; const rs=S.lastHitter?-byId(S.lastHitter).side:0;
-  for(let t=0;t<4.5 && n<PATH_N;t+=PHYS_DT){ stepPhys(_qp,_qv,PHYS_DT); k++; if(!icPt && _qv.y<0 && _qp.y<=HIT_H && Math.sign(_qp.z)===rs){ _ic.x=_qp.x; _ic.y=_qp.y; _ic.z=_qp.z; _ic.t=t; icPt=_ic; } if(_qp.y<=0.02){ land={x:_qp.x,z:_qp.z,t}; pathPos[n*3]=_qp.x; pathPos[n*3+1]=0.03; pathPos[n*3+2]=_qp.z; n++; break; }
+function updatePath(show){ icPt=null; if(!show){ pathDots.visible=false; return null; } _qp.copy(S.pos); _qv.copy(S.vel); _spD.a=S.sp?S.sp.a:0; let n=0, k=0, land=null; const rs=S.lastHitter?-byId(S.lastHitter).side:0;
+  for(let t=0;t<4.5 && n<PATH_N;t+=PHYS_DT){ stepPhys(_qp,_qv,PHYS_DT,false,_spD); k++; if(!icPt && _qv.y<0 && _qp.y<=HIT_H && Math.sign(_qp.z)===rs){ _ic.x=_qp.x; _ic.y=_qp.y; _ic.z=_qp.z; _ic.t=t; icPt=_ic; } if(_qp.y<=0.02){ land={x:_qp.x,z:_qp.z,t}; pathPos[n*3]=_qp.x; pathPos[n*3+1]=0.03; pathPos[n*3+2]=_qp.z; n++; break; }
     if(k%4===0){ pathPos[n*3]=_qp.x; pathPos[n*3+1]=_qp.y; pathPos[n*3+2]=_qp.z; n++; } }
   if(!land){ pathDots.visible=false; return null; }
   pathGeo.setDrawRange(0,n); pathGeo.attributes.position.needsUpdate=true; pathDots.visible=true; pathMat.opacity=0.55+0.25*Math.min(1,land.t); return land; }
@@ -1985,7 +2046,8 @@ function visuals(dt){
   // vòng điểm rơi: vàng khi đang dự đoán, xanh khi trong sân, đỏ khi ra ngoài
   const incoming = S.inFlight && S.state==='rally' && S.lastHitter && S.lastHitter!==me;
   const pl=updatePath(incoming && opts.path!==false && S.diff!==2 || incoming && opts.path!==false && opts.markHard);
-  { const me=myChar(); const showIc=incoming && icPt && opts.marker!==false && markerVisible();
+  updateAim();
+  { const me=myChar(); const showIc=false; // bỏ vòng xanh dương theo phản hồi
     icMark.visible=icDot.visible=!!showIc; if(showIc){ icMark.position.x=icPt.x; icMark.position.z=icPt.z; icDot.position.set(icPt.x,icPt.y,icPt.z); }
     let inR=false; if(incoming && me){ const dx=S.pos.x-me.g.position.x, dz=S.pos.z-me.g.position.z, dy=S.pos.y-(1.3+me.y); inR=Math.hypot(dx,dy,dz)<1.15 && S.vel.z*-me.side<=0.5; }
     const near=showIc && me && Math.hypot(icPt.x-me.g.position.x,icPt.z-me.g.position.z)<0.7;
@@ -2060,7 +2122,7 @@ function hostUpdate(dt){
   physicsTick(dt);
   if(S.state==='point_end' && !S.inFlight && S.pos.y<=0.03){ /* cầu nằm trên sân */ }
   if(net.mode==='host'){ net.sendT-=dt; if(net.sendT<=0){ net.sendT=1/30;
-    send({t:'st',c:[P,A,P2,A2].slice(0,S.doubles?4:2).map(packChar),d:S.doubles?1:0,sk:slotOf(serverChar()),s:S.pos.toArray().map(v=>+v.toFixed(3)),v:S.vel.toArray().map(v=>+v.toFixed(3)),sc:[S.score.player,S.score.ai],st:S.state,lh:S.lastHitter,sv:S.server,bx:S.boxSign,fl:S.inFlight?1:0}); } }
+    send({t:'st',c:[P,A,P2,A2].slice(0,S.doubles?4:2).map(packChar),d:S.doubles?1:0,sk:slotOf(serverChar()),s:S.pos.toArray().map(v=>+v.toFixed(3)),v:S.vel.toArray().map(v=>+v.toFixed(3)),sc:[S.score.player,S.score.ai],st:S.state,lh:S.lastHitter,sv:S.server,bx:S.boxSign,fl:S.inFlight?1:0,sp:+(S.sp.a).toFixed(2)}); } }
 }
 function guestUpdate(dt){
   const [ix,iz]=inputNow();
@@ -2070,7 +2132,7 @@ function guestUpdate(dt){
     if(c.y>0.02 && d[1]===0){ c.land=0.25; } c.y=d[1]; c.vel.set(d[3],0,d[4]); faceYaw(c,d[5],dt,15); if(d[6]) c.jumpPrep=0.05; else c.jumpPrep=0; }
   const sc=serverChar();
   for(const c of chars()) animateChar(c,dt,T,{ready:S.state==='rally'||S.state==='serve_ready', holdShuttle:S.state==='serve_ready'&&c===sc, retarget:true});
-  if(S.inFlight){ S.acc+=dt; while(S.acc>=PHYS_DT){ stepPhys(S.pos,S.vel,PHYS_DT); S.acc-=PHYS_DT; if(S.pos.y<0.02){ S.pos.y=0.02; S.vel.set(0,0,0); S.inFlight=false; break; } } }
+  if(S.inFlight){ S.acc+=dt; while(S.acc>=PHYS_DT){ stepPhys(S.pos,S.vel,PHYS_DT,false,S.sp); S.acc-=PHYS_DT; if(S.pos.y<0.02){ S.pos.y=0.02; S.vel.set(0,0,0); S.inFlight=false; break; } } }
   else if(S.state==='serve_ready'||S.state==='auto_pos') S.pos.copy(holdPos(sc));
 }
 function titleUpdate(dt){
@@ -2093,7 +2155,7 @@ function loop(){
   else if(!S.paused){ if(net.mode==='guest'){ guestUpdate(dt); fallTick(dt); rvTick(); } else hostUpdate(dt); visuals(dt); }
   optimizeTick(); adaptiveRes(); renderer.render(scene,camera);
 }
-window.__g={END_OBJS,net,rvVoters,rv,rvRequest,rvCast,cfm,chargeVal,startFall,ASSIST,opts,riskEvent,AM,scene,camera,S,get P(){return P},get A(){return A},keys,humanHit,classifySwing,SW_DEF,stepPhys,PHYS_DT};
+window.__g={doHit,END_OBJS,net,rvVoters,rv,rvRequest,rvCast,cfm,chargeVal,startFall,ASSIST,opts,riskEvent,AM,scene,camera,S,get P(){return P},get A(){return A},keys,humanHit,classifySwing,SW_DEF,stepPhys,PHYS_DT};
 AM.music('menu');
 // V2.4-B: không còn phím/đường mở debug công khai; chỉ dev bật thủ công bằng DEV_TOOLS=true trong source
 const DEV_TOOLS=false; if(DEV_TOOLS) window.__dbg=toggleDebug;
