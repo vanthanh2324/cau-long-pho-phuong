@@ -388,7 +388,7 @@ STREET_SEATS=[];
 { const b=new THREE.Mesh(new THREE.PlaneGeometry(7,1.1),new THREE.MeshBasicMaterial({map:textTex('MUN NGUYỄN tài trợ · DEW4n sản xuất','#c8102e','#ffd400',1024,160,62),side:THREE.DoubleSide})); b.position.set(0,6.2,-11.5); scene.add(b); }
 for(const sx of [-1,1]) for(let row=0;row<2;row++) for(let j=0;j<15;j++) if(Math.random()<0.8) STREET_SEATS.push({x:sx*(4.8+row*0.9),y:0,z:-7+j*1.0+(row?0.5:0),r:sx>0?-Math.PI/2:Math.PI/2,team:sx});
 
-}), bg:0xf6dcb4, ground:0x948d86, court:0x2f8f6c, sun:2.1, hemi:1.5};
+}), bg:0xf6dcb4, ground:0x948d86, court:0x2d6fb8, sun:2.1, hemi:1.5};
 VENUES.school={g:captureVenue(()=>{
 // ===== SÂN TRƯỜNG =====
 SCHOOL_SEATS=[];
@@ -432,7 +432,7 @@ SCHOOL_SEATS=[];
     const fr=mesh(new THREE.BoxGeometry(0.05,0.05,0.9),[0xe8302a,0x1e6fd9,0x16a085][i%3],false); fr.position.y=0.6; g.add(fr); g.position.set(10.2,0,-9+i*1.1); g.rotation.y=0.15; scene.add(g); }
 }
 
-}), bg:0xcfe8f2, ground:0xd3c7ad, court:0x3a8f68, sun:2.1, hemi:1.5};
+}), bg:0xcfe8f2, ground:0xd3c7ad, court:0xb8583c, sun:2.1, hemi:1.5};
 VENUES.market={g:captureVenue(()=>{
 // ===== CHỢ =====
 MARKET_SEATS=[];
@@ -494,7 +494,7 @@ MARKET_SEATS=[];
   for(let row=0;row<2;row++) for(let j=0;j<10;j++) MARKET_SEATS.push({x:-4.2+j*0.95+row*0.45,y:0,z:-9.4-row*0.9,r:0,team:0});
 }
 
-}), bg:0xf7d3a4, ground:0x8f8273, court:0x2f8f6c, sun:2.1, hemi:1.5};
+}), bg:0xf7d3a4, ground:0x8f8273, court:0x1f8a8a, sun:2.1, hemi:1.5};
 VENUES.beach={g:captureVenue(()=>{
 // ===== BÃI BIỂN ===== (biển nằm dọc bên trái để cả 2 đầu sân đều thấy)
 BEACH_SEATS=[];
