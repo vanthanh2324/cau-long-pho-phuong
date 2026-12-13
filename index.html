@@ -966,7 +966,7 @@ const PHYS_DT=1/120, G=9.81; let K=0.2; const TSL=6.40, BR=0.034; // tennis: v�
 // trả về 0: không va chạm, 1: chạm lưới, 2: chạm cột lưới
 const _q2s=new THREE.Quaternion();
 function stepPhys(p,v,dt,noColl,sp){
-  if(sp&&sp.a){ v.x+=sp.a*dt; sp.a*=Math.max(0,1-dt*1.1); if(Math.abs(sp.a)<0.02) sp.a=0; } // cầu xoáy: lực ngang giảm dần (cong như sút ZD)
+  if(sp&&sp.a){ v.x+=sp.a*dt; sp.a*=Math.max(0,1-dt*0.8); if(Math.abs(sp.a)<0.02) sp.a=0; } // cầu xoáy: lực ngang giảm dần (cong như sút ZD)
   const s=Math.hypot(v.x,v.y,v.z);
   v.x-=K*s*v.x*dt; v.y-=(G+K*s*v.y)*dt; v.z-=K*s*v.z*dt;
   if(sp&&sp.t) v.y-=sp.t*dt; // tennis: lực Magnus dọc (topspin cắm xuống, slice bay bổng)
@@ -1944,8 +1944,8 @@ function doHit(c, sw){
   const sh=shotFromContact(c,sw,aimX,aimF);
   S.vel.copy(sh.v); S.sp.a=0;
   // CẦU XOÁY (giữ Z): bay vòng cung rồi bẻ về đích — bắn lệch ra trước, lực xoáy kéo về (chỉnh vận tốc ngang cho đúng điểm rơi)
-  if(sw.spin && sw.type!=='serve'){ const A=3.6*(Math.sign(sh.to.x-S.pos.x)||(Math.random()<.5?-1:1));
-    for(let it=0;it<4;it++){ const l=predictLanding(S.pos,S.vel,4.5,A); if(!l) break; S.vel.x-=(l.x-sh.to.x)/Math.max(0.35,l.t); }
+  if(sw.spin && sw.type!=='serve'){ const A=6.2*(Math.sign(sh.to.x-S.pos.x)||(Math.random()<.5?-1:1));
+    for(let it=0;it<6;it++){ const l=predictLanding(S.pos,S.vel,4.5,A); if(!l) break; S.vel.x-=(l.x-sh.to.x)/Math.max(0.35,l.t); }
     S.sp.a=A; S.lastSpin=1; if(!teo(0.35) && Math.random()<0.6) setTimeout(()=>cmt('spin'),350); } else S.lastSpin=0; if(c===myChar()) showMsg(`${(S.lastSpin?'🌀 Xoáy · ':'')+({serve1:'Giao bóng 1',serve2:'Giao bóng 2',drive:'Đánh thuận tay/trái tay',slice:'Slice',volley:'Vô-lê',lob:'Lốp bóng',clear:'Phông cầu',lift:'Lốp cầu',smash:'ĐẬP',jumpsmash:'NHẢY ĐẬP',drop:'Bỏ nhỏ',net:'Đẩy lưới',longserve:'Giao cao',shortserve:'Giao ngắn'})[sh.type]||sh.type} · lực ${Math.round((sw.power??0.6)*100)}% · ${Math.round(sh.v.length()*3.6*(sh.power||1))} km/h`,0.9); S.lastHitter=who(c); S.shotN=(S.shotN||0)+1; S.bounces=0; S.isServe=(sw.type==='serve'||!!sw.tserve) /* chỉ cú giao mới xét ô giao; đánh trả rồi thì là cầu/bóng thường */; S.crossed=false; S.isServe = sw.type==='serve'; S.rally++; S.contacts++;
   if(S.rally===8) cmt('rally8'); else if(S.rally===15) cmt('duo_rally'); else if((sh.type==='smash'||sh.type==='jumpsmash')){ if(!teo(sh.type==='jumpsmash'?0.6:0.4)) cmt(Math.random()<0.4?'duo_smash':sh.type); } else if(Math.random()<0.55) cmt(sh.type);
   if(S.state==='serve_windup') S.state='rally';
@@ -2671,7 +2671,7 @@ function updateAim(){ const me=myChar(); if(!charge||!me||!inGame()||S.paused){ 
   const tx=isServe?S.boxSign*1.0:(Math.abs(ix)>0.2?clamp(ix*2.0,-courtW()+0.15,courtW()-0.15):0), tz=sgn*clamp(base*(1+(isServe?0:0.18*aimF)),0.7,hl-0.2);
   aimRing.visible=aimLine.visible=true; aimRing.position.x=tx; aimRing.position.z=tz; const pul=1.15*(1+Math.sin(performance.now()/120)*0.04); aimRing.scale.setScalar(pul);
   const col=spin?0xc77dff:(Math.abs(ix)>0.2||Math.abs(iz)>0.2)?0xffd84d:0xffffff; aimMat.color.setHex(col); aimLineMat.color.setHex(col);
-  const sx=me.g.position.x, sz=me.g.position.z, bend=spin?-(Math.sign(tx-sx)||1)*1.6:0;
+  const sx=me.g.position.x, sz=me.g.position.z, bend=spin?-(Math.sign(tx-sx)||1)*2.6:0;
   for(let i=0;i<AIM_N;i++){ const u=i/(AIM_N-1); aimPos[i*3]=sx+(tx-sx)*u+bend*4*u*(1-u); aimPos[i*3+1]=0.05+Math.sin(u*Math.PI)*(charge.kind==='lob'?2.2:charge.kind==='drop'?0.9:1.3); aimPos[i*3+2]=sz+(tz-sz)*u; }
   aimGeo.attributes.position.needsUpdate=true; }
 // ĐIỂM ĐÓN: nơi cầu RƠI XUỐNG ngang tầm vợt (cao ~1.75 m) bên sân mình — chỗ nên đứng để đánh, khác điểm chạm đất
