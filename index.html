@@ -219,7 +219,7 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0e18);
 scene.fog = new THREE.Fog(0x9ad8ff, 35, 80);
-const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 200);
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100); // xa hơn 100 m đã chìm trong sương: không vẽ
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f7a, 1.35));
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.9);
@@ -820,27 +820,76 @@ mirrorSeats(SEATS); mirrorSeats(STREET_SEATS); mirrorSeats(SCHOOL_SEATS); mirror
 // Tự phát hiện vật đang chuyển động/đổi màu: chụp trạng thái 2 lần cách ~2s, chỉ gộp cái đứng yên.
 const _endSet=new Set(); for(const e of END_OBJS) e.o.traverse(o=>_endSet.add(o));
 const _animSet=new Set(); for(const a of [lanterns,flags,clouds,waves]) for(const o of a) o.traverse(x=>_animSet.add(x));
+const _lanternParts=new Set(); for(const o of lanterns) o.traverse(x=>{ if(x!==o) _lanternParts.add(x); }); // mảnh bên trong lồng đèn: đứng yên so với chiếc lồng đèn -> gộp được
 function _matKey(m){ return [m.type,m.color?m.color.getHexString():'',m.emissive?m.emissive.getHexString():'',m.side,m.transparent?1:0,(m.opacity??1).toFixed(2),m.map?m.map.uuid:'',m.gradientMap?m.gradientMap.uuid:'',m.vertexColors?1:0,m.depthWrite?1:0].join('|'); }
 function _snap(g){ const r=new Map(); g.updateMatrixWorld(true); g.traverse(o=>{ if(o.isMesh && !Array.isArray(o.material)) r.set(o,o.matrixWorld.elements.join(',')+'#'+_matKey(o.material)+(o.visible?1:0)); }); return r; }
 function mergeVenue(g,snapA){ const snapB=_snap(g); let n=mergeRoot(g,snapA,snapB,_endSet,2);
   for(const e of END_OBJS){ let inG=false; e.o.traverseAncestors(a=>{ if(a===g) inG=true; }); if(!inG) continue; const vis=e.o.visible; e.o.visible=true; n+=mergeRoot(e.o,snapA,snapB,null,2); e.o.visible=vis; }
   return n; }
 function mergeRoot(g,snapA,snapB,skip,minN){ const groups=new Map(); let n=0;
-  g.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||o.userData._merged||o.userData._big||(skip&&skip.has(o))||_animSet.has(o)) return;
+  g.traverse(o=>{ if(o===g||!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||o.userData._merged||o.userData._big||(skip&&skip.has(o))||_animSet.has(o)) return;
     let ok=o.visible; o.traverseAncestors(a=>{ if(a===g||!ok) return; let pa=a, under=false; while(pa){ if(pa===g){under=true;break;} pa=pa.parent; } if(!under) return; if(!a.visible||(skip&&skip.has(a))||_animSet.has(a)) ok=false; }); if(!ok) return;
     if(snapA.get(o)!==snapB.get(o)) return; const ge=o.geometry; if(!ge.attributes.position||!ge.attributes.normal) return;
-    const k=_matKey(o.material); if(!groups.has(k)) groups.set(k,{mat:o.material,list:[]}); groups.get(k).list.push(o); });
+    const mt=o.material, vc=!mt.map&&!mt.vertexColors&&mt.color&&!mt.transparent&&/Toon|Lambert|Standard|Phong|Basic/.test(mt.type)&&!o.geometry.attributes.color; // gộp khác màu: ghi màu vào đỉnh, nhìn y hệt
+    const k=vc?'VC|'+_matKey(mt).replace(/^([^|]*)\|[^|]*/,'$1|*'):_matKey(mt); if(!groups.has(k)) groups.set(k,{mat:mt,vc,list:[]}); groups.get(k).list.push(o); });
   const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), M=new THREE.Matrix4(), nm=new THREE.Matrix3();
-  for(const {mat,list} of groups.values()){ if(list.length<minN) continue; let tot=0; const parts=[];
+  for(const grp of groups.values()){ const {list}=grp; let mat=grp.mat; if(list.length<minN) continue; let tot=0; const parts=[];
+    const multi=grp.vc && list.some(o=>!o.material.color.equals(mat.color)); let C=null;
     for(const o of list){ let ge=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); M.multiplyMatrices(inv,o.matrixWorld); ge.applyMatrix4(M); parts.push(ge); tot+=ge.attributes.position.count; }
     const P=new Float32Array(tot*3), N=new Float32Array(tot*3), U=new Float32Array(tot*2); let off=0;
-    for(const ge of parts){ const c=ge.attributes.position.count; P.set(ge.attributes.position.array,off*3); N.set(ge.attributes.normal.array,off*3); if(ge.attributes.uv) U.set(ge.attributes.uv.array,off*2); off+=c; ge.dispose(); }
-    const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.BufferAttribute(P,3)); bg.setAttribute('normal',new THREE.BufferAttribute(N,3)); bg.setAttribute('uv',new THREE.BufferAttribute(U,2)); bg.computeBoundingSphere();
+    if(multi) C=new Float32Array(tot*3);
+    parts.forEach((ge,pi)=>{ const c=ge.attributes.position.count; P.set(ge.attributes.position.array,off*3); N.set(ge.attributes.normal.array,off*3); if(ge.attributes.uv) U.set(ge.attributes.uv.array,off*2); if(C){ const col=list[pi].material.color; for(let i=0;i<c;i++){ C[(off+i)*3]=col.r; C[(off+i)*3+1]=col.g; C[(off+i)*3+2]=col.b; } } off+=c; ge.dispose(); });
+    const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.BufferAttribute(P,3)); bg.setAttribute('normal',new THREE.BufferAttribute(N,3)); bg.setAttribute('uv',new THREE.BufferAttribute(U,2)); if(C){ bg.setAttribute('color',new THREE.BufferAttribute(C,3)); mat=mat.clone(); mat.vertexColors=true; mat.color.setRGB(1,1,1); } bg.computeBoundingSphere();
     const big=new THREE.Mesh(bg,mat); big.receiveShadow=list.some(o=>o.receiveShadow); big.castShadow=false; big.userData._big=true; big.matrixAutoUpdate=false; g.add(big); big.updateMatrix();
     for(const o of list){ o.visible=false; o.userData._merged=true; } n+=list.length; }
   return n; }
 // ===== DÃY NHÀ XA: chụp thành 1 tấm ảnh dán lên mặt phẳng, ẩn khối thật (đèn lồng/cờ động thì giữ 3D) =====
 const BAKE_VENUES=['street','arena','school','market','beach','village','rooftop'];
+
+// Gộp trọn từng lồng đèn (kể cả mảnh lồng nhau) thành 1–2 lần vẽ, vẫn đung đưa theo chiếc lồng đèn
+const _EMPTY_GEO=new THREE.BufferGeometry();
+function _inEnd(o){ for(let a=o;a;a=a.parent) if(_endSet.has(a)) return true; return false; }
+function flattenLanterns(root){ let n=0; const inv=new THREE.Matrix4(), M=new THREE.Matrix4();
+  for(const L of lanterns){ let under=false; for(let p=L;p;p=p.parent) if(p===root){ under=true; break; } if(!under||L.userData._flat) continue; L.updateMatrixWorld(true); inv.copy(L.matrixWorld).invert();
+    const groups=new Map();
+    L.traverse(o=>{ if(o===L||!o.isMesh||o.isInstancedMesh||Array.isArray(o.material)||!o.visible||o.userData._big) return; for(let p=o.parent;p&&p!==L;p=p.parent) if(!p.visible) return; const mt=o.material, ge=o.geometry; if(mt.map||mt.transparent||!ge.attributes.position||!ge.attributes.normal||ge.attributes.color) return;
+      const k=_matKey(mt).replace(/^([^|]*)\|[^|]*/,'$1|*')+'|'+o.castShadow; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(o); });
+    for(const list of groups.values()){ if(list.length<2) continue; let tot=0; const parts=list.map(o=>{ const ge=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); M.multiplyMatrices(inv,o.matrixWorld); ge.applyMatrix4(M); tot+=ge.attributes.position.count; return ge; });
+      const P=new Float32Array(tot*3), N=new Float32Array(tot*3), C=new Float32Array(tot*3); let off=0;
+      parts.forEach((ge,i)=>{ const c=ge.attributes.position.count, col=list[i].material.color; P.set(ge.attributes.position.array,off*3); N.set(ge.attributes.normal.array,off*3); for(let j=0;j<c;j++){ C[(off+j)*3]=col.r; C[(off+j)*3+1]=col.g; C[(off+j)*3+2]=col.b; } off+=c; ge.dispose(); });
+      const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.BufferAttribute(P,3)); bg.setAttribute('normal',new THREE.BufferAttribute(N,3)); bg.setAttribute('color',new THREE.BufferAttribute(C,3)); bg.computeBoundingSphere();
+      const mat=list[0].material.clone(); mat.vertexColors=true; mat.color.setRGB(1,1,1);
+      const big=new THREE.Mesh(bg,mat); big.castShadow=list[0].castShadow; big.receiveShadow=list.some(o=>o.receiveShadow); big.userData._big=true; L.add(big);
+      for(const o of list){ if(o.children.length) o.geometry=_EMPTY_GEO; else o.visible=false; o.userData._merged=true; } n+=list.length-1; } // có mảnh con: không ẩn (sẽ ẩn cả con), chỉ thay hình rỗng
+    L.userData._flat=true; }
+  return n; }
+
+// GHÉP BIỂN CHỮ: các tấm biển tĩnh mỗi tấm 1 ảnh -> dồn vào 1 ảnh lớn, gộp thành vài lần vẽ (chữ giữ nguyên độ nét)
+function atlasVenue(root,verA,snapA){ let n=0; root.updateMatrixWorld(true); const snapB=snapA?_snap(root):null; const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(), M=new THREE.Matrix4();
+  const groups=new Map();
+  root.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.userData._big||o.userData._merged||Array.isArray(o.material)||o.children.length) return; for(let p=o;p;p=p.parent) if(!p.visible) return; if(_inAnim(o)||_inEnd(o)) return;
+    const mt=o.material, mp=mt.map, im=mp&&mp.image; if(!im||!(im.width>0)||im.width>1024||im.height>512) return; if(mp.repeat.x!==1||mp.repeat.y!==1||mp.offset.x||mp.offset.y||mp.rotation) return; if(snapA&&snapA.get(o)!==snapB.get(o)) return; if(verA.get(mp)!==mp.version) return; // vật di chuyển / ảnh đang đổi (bảng tỉ số...) -> bỏ
+    const ge=o.geometry; if(!ge.attributes.uv||!ge.attributes.normal||ge.attributes.color) return;
+    const k=[mt.type,mt.side,mt.transparent?1:0,(mt.opacity??1).toFixed(2),mt.alphaTest||0,mt.color?mt.color.getHexString():'',mt.gradientMap?mt.gradientMap.uuid:'',mt.toneMapped?1:0,mt.fog?1:0,mt.depthWrite?1:0,o.castShadow?1:0,o.receiveShadow?1:0,o.renderOrder].join('|');
+    if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(o); });
+  const W=2048, MAXH=2048, PAD=2;
+  for(const list of groups.values()){ if(list.length<3) continue; list.sort((a,b)=>b.material.map.image.height-a.material.map.image.height);
+    let i=0; while(i<list.length){ // xếp kệ (shelf packing), mỗi ảnh lớn tối đa 2048x2048
+      const cells=[]; let x=0,y=0,rowH=0;
+      for(;i<list.length;i++){ const im=list[i].material.map.image, w=im.width+PAD*2, h=im.height+PAD*2; if(x+w>W){ x=0; y+=rowH; rowH=0; } if(y+h>MAXH) break; cells.push({o:list[i],x:x+PAD,y:y+PAD,w:im.width,h:im.height}); x+=w; rowH=Math.max(rowH,h); }
+      if(cells.length<3){ if(!cells.length) i++; continue; }
+      const H=Math.min(MAXH,Math.pow(2,Math.ceil(Math.log2(y+rowH)))); const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const cx=cv.getContext('2d');
+      for(const c of cells){ const im=c.o.material.map.image; cx.drawImage(im,c.x,c.y); cx.drawImage(im,0,0,1,im.height,c.x-PAD,c.y,PAD,im.height); cx.drawImage(im,im.width-1,0,1,im.height,c.x+c.w,c.y,PAD,im.height); cx.drawImage(im,0,0,im.width,1,c.x,c.y-PAD,im.width,PAD); cx.drawImage(im,0,im.height-1,im.width,1,c.x,c.y+c.h,im.width,PAD); }
+      const src=cells[0].o.material, tex=new THREE.CanvasTexture(cv); tex.colorSpace=src.map.colorSpace; tex.anisotropy=src.map.anisotropy||1; tex.flipY=src.map.flipY;
+      let tot=0; const parts=cells.map(c=>{ const ge=c.o.geometry.index?c.o.geometry.toNonIndexed():c.o.geometry.clone(); M.multiplyMatrices(inv,c.o.matrixWorld); ge.applyMatrix4(M); tot+=ge.attributes.position.count; return ge; });
+      const P=new Float32Array(tot*3), N=new Float32Array(tot*3), U=new Float32Array(tot*2); let off=0;
+      parts.forEach((ge,j)=>{ const c=cells[j], cnt=ge.attributes.position.count, uv=ge.attributes.uv; P.set(ge.attributes.position.array,off*3); N.set(ge.attributes.normal.array,off*3);
+        for(let q=0;q<cnt;q++){ const u=uv.getX(q), v=uv.getY(q); U[(off+q)*2]=(c.x+u*c.w)/W; U[(off+q)*2+1]=tex.flipY? 1-(c.y+(1-v)*c.h)/H : (c.y+v*c.h)/H; } off+=cnt; ge.dispose(); });
+      const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.BufferAttribute(P,3)); bg.setAttribute('normal',new THREE.BufferAttribute(N,3)); bg.setAttribute('uv',new THREE.BufferAttribute(U,2)); bg.computeBoundingSphere();
+      const mat=src.clone(); mat.map=tex; const big=new THREE.Mesh(bg,mat); big.castShadow=cells[0].o.castShadow; big.receiveShadow=cells[0].o.receiveShadow; big.renderOrder=cells[0].o.renderOrder; big.userData._big=true; big.matrixAutoUpdate=false; root.add(big); big.updateMatrix();
+      for(const c of cells){ c.o.visible=false; c.o.userData._merged=true; } n+=cells.length-1; } }
+  return n; }
+function _texVer(root){ const m=new Map(); root.traverse(o=>{ if(o.isMesh&&o.material&&o.material.map) m.set(o.material.map,o.material.map.version); }); return m; }
 function _inAnim(o){ let a=o; while(a){ if(_animSet.has(a)) return true; a=a.parent; } return false; }
 function bakeBackdrop(g,snapA){ g.updateMatrixWorld(true); const snapB=snapA?_snap(g):null; const out=[]; const bb=new THREE.Box3();
   for(const dir of [-1,1]){ const list=[]; const B=new THREE.Box3();
@@ -861,7 +910,9 @@ function bakeBackdrop(g,snapA){ g.updateMatrixWorld(true); const snapB=snapA?_sn
     for(const o of list){ o.visible=false; o.userData._merged=true; } out.push(list.length); }
   return out; }
 const _opt={}; function optimizeTick(){ const v=S.venue; if(!v||!VENUES[v]||S.state==='title') return; const st=_opt[v]||(_opt[v]={f:0}); if(st.done) return; st.f++;
-  if(st.f===10) st.a=_snap(VENUES[v].g); else if(st.f===140 && BAKE_VENUES.includes(v)){ try{ st.bk=bakeBackdrop(VENUES[v].g,st.a); }catch(e){ console.warn('bake',e); } } else if(st.f===150){ st.done=true; try{ st.n=mergeVenue(VENUES[v].g,st.a); }catch(e){ console.warn('merge venue',e); } st.a=null; } }
+  if(st.f===10 && !_opt._court) _opt._court={a:_charSnap(court)}; /* vạch sân, cột đứng yên: gộp */ if(st.f===150 && _opt._court && !_opt._court.done){ _opt._court.done=true; try{ _opt._court.n=mergeCharParts(court,[_opt._court.a,_charSnap(court)]); }catch(e){ console.warn('merge court',e); } }
+  if(st.f===5){ const cache=new Map(); VENUES[v].g.traverse(m=>{ if(!m.isMesh||m.isInstancedMesh) return; const ge=m.geometry, P=ge.parameters; if(!P||!/Sphere|Cylinder|Cone|Torus|Capsule/.test(ge.type)) return; const r=P.radius||Math.max(P.radiusTop||0,P.radiusBottom||0); if(!(r<0.16)) return; let lg=cache.get(ge); if(lg===undefined){ lg=lowGeo(ge,1.3); cache.set(ge,lg); } if(lg) m.geometry=lg; }); } // hoa quả, hàng hoá nhỏ: ít mặt hơn (nhìn xa không khác)
+  if(st.f===10){ st.a=_snap(VENUES[v].g); st.ca=_charSnap(VENUES[v].g); st.tv=_texVer(VENUES[v].g); st.a2=_snap(VENUES[v].g); } else if(st.f===140 && BAKE_VENUES.includes(v)){ try{ st.bk=bakeBackdrop(VENUES[v].g,st.a); }catch(e){ console.warn('bake',e); } } else if(st.f===150){ st.done=true; try{ st.n=mergeVenue(VENUES[v].g,st.a); try{ st.n2=mergeCharParts(VENUES[v].g,[st.ca,_charSnap(VENUES[v].g)],true); st.n3=flattenLanterns(VENUES[v].g); try{ st.n4=atlasVenue(VENUES[v].g,st.tv,st.a2); }catch(e){ console.warn('atlas',e); } st.tv=null; }catch(e){ console.warn('merge anim parts',e); } st.ca=null; }catch(e){ /* gộp mảnh trong vật đung đưa (lồng đèn, cờ...) */ console.warn('merge venue',e); } st.a=null; } }
 // ---- độ phân giải tự thích ứng: máy yếu tự hạ pixel ratio cho mượt
 const PERF={low:false,cap:60,lastF:0,slowT:0,auto:true};
 const AQ={t:0,n:0,cap:Math.min(devicePixelRatio,1.5),cur:0};
@@ -886,7 +937,7 @@ function updateEndOcclusion(){ const cp=camera.position, cz=cp.z, now=performanc
       if(!block) for(const t of _oc){ _ray.origin.copy(cp); _ray.direction.subVectors(t,cp); const d=_ray.direction.length(); _ray.direction.multiplyScalar(1/d);
         if(_ray.intersectBox(e.box,_hit) && _hit.distanceTo(cp)<d-0.3){ block=true; break; } }
       if(block) e.until=now+500; } }
-  for(const e of END_OBJS){ const vis=!(e.v===v && (e.until||0)>now); if(e.o.visible!==vis) e.o.visible=vis; } }
+  for(const e of END_OBJS){ const vis=!(e.v===v && (e.until||0)>now) && !e.o.userData._merged; if(e.o.visible!==vis) e.o.visible=vis; } } // vật đã gộp vào khối chung: không bật lại (tránh vẽ chồng 2 lần)
 // ================= CROWD / PROPS (thêm vào khu phố) =================
 let SW = hw-0.46; // biên dọc đánh đơn
 const _v1=new THREE.Vector3(), _v2=new THREE.Vector3(), _v3=new THREE.Vector3(), _v4=new THREE.Vector3(), _q1=new THREE.Quaternion(), _q2=new THREE.Quaternion();
@@ -1300,7 +1351,7 @@ function makeCrowd(SEATS, opt={}){
   const group=new THREE.Group(); scene.add(group);
   // ~450 khán giả: 16 mẫu người dựng từ đúng rig vận động viên, "nướng" thành 4 phần (thân/đầu/2 tay) rồi vẽ bằng InstancedMesh -> ~70 draw call cho cả khán đài
   const npcMat=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:grad});
-  const names=Object.keys(PRESETS), NT=opt.nt||16, TPL=[];
+  const names=Object.keys(PRESETS), NT=Math.min(opt.nt||16,6), /* 6 mẫu người: ít lệnh vẽ hơn nhiều, màu áo vẫn đa dạng */ TPL=[];
   const _m=new THREE.Matrix4(), _inv=new THREE.Matrix4(), _c=new THREE.Color();
   function bakeGeo(meshes,pivot){ let n=0; const parts=[]; _inv.copy(pivot.matrixWorld).invert();
     for(const m of meshes){ const gm=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(); _m.multiplyMatrices(_inv,m.matrixWorld); gm.applyMatrix4(_m); parts.push([gm,m.material.color]); n+=gm.attributes.position.count; }
@@ -1341,6 +1392,7 @@ function makeCrowd(SEATS, opt={}){
     TPL[k].people.push(d); people.push(d); });
   const inst=[];
   for(const t of TPL){ const n=Math.max(1,t.people.length); t.meshes=t.geo.map(g=>{ const m=new THREE.InstancedMesh(g,npcMat,n); m.count=t.people.length; m.frustumCulled=false; group.add(m); return m; }); }
+  setTimeout(()=>{ for(const t of TPL) for(const m of t.meshes){ try{ m.computeBoundingSphere(); m.boundingSphere.radius+=1.5; m.frustumCulled=true; }catch(e){} } },1500); // khán giả sau lưng camera: không vẽ
   // gậy cổ vũ (thunderstick) trên tay phải
   const stickG=new THREE.CylinderGeometry(0.035,0.035,0.62,6); stickG.translate(0,-0.31,0);
   const sticks=new THREE.InstancedMesh(stickG,new THREE.MeshToonMaterial({gradientMap:grad}),people.length); sticks.frustumCulled=false; group.add(sticks); sticks.visible=false; // không gậy cổ vũ: khán giả chỉ vỗ tay/giơ tay (nhẹ hơn 1 lệnh vẽ + đỡ rối)
@@ -1747,6 +1799,7 @@ const msgEl=document.getElementById('msg'), serveHint=document.getElementById('s
 const net={mode:'ai', peer:null, conn:null, conns:[], slot:0, max:2, humans:new Set([0]), inp:{}, names:{}, rIx:0, rIz:0, sendT:0, evId:0, seen:new Set(), seenQ:[], remoteSkin:null, remoteName:null};
 function sendTo(c,m){ if(c && c.open) try{ c.send(m); }catch(e){} }
 function send(m){ if(net.mode==='host') for(const k of net.conns) sendTo(k.c,m); else sendTo(net.conn,m); }
+function sendFast(m){ if(net.mode==='host') for(const k of net.conns) sendTo(k.f&&k.f.open?k.f:k.c,m); else sendTo(net.fconn&&net.fconn.open?net.fconn:net.conn,m); } // vị trí: kênh nhanh nếu có, không thì kênh thường
 function ev(e){ if(net.mode==='host') send({t:'ev',id:++net.evId,e}); applyEv(e); }
 function applyEv(e){ switch(e.k){
   case 'say': showMsg(e.txt,e.dur); break;
@@ -2450,10 +2503,12 @@ function rosterList(){ const r=[]; for(let i=0;i<4;i++){ const c=slotChar(i); r.
 function broadcastRoster(){ send({t:'roster',r:rosterList(),h:[...net.humans]}); setLabels(); }
 function lobbyText(){ const n=net.conns.length+1; if(net.coop) return 'Phòng 2 người vs máy: gửi mã cho bạn – bạn ấy vào là cùng đội với bạn, đánh với 2 máy.'; return net.max===4? `Phòng 4 người (2 vs 2): ${n}/4 đã vào. Đủ 4 sẽ tự bắt đầu, hoặc bấm BẮT ĐẦU để máy vào chỗ trống.` : 'Gửi mã này cho bạn bè rồi chờ họ vào nhé...'; }
 function wireGuestConn(c){ // phía khách
-  net.conn=c; c.on('data',m=>onData(m,0));
+  net.conn=c; net.lastQ=0; c.on('data',m=>onData(m,0));
   c.on('close',()=>resetNet('😢 Mất kết nối với chủ phòng.'));
   c.on('error',()=>resetNet('😢 Lỗi kết nối.'));
-  sendTo(c,{t:'hello',name:mySave.name,skin:mySave.skin,ver:NET_VER,team:myTeam}); AM.sfx('join'); if(!c.relay) vcGuestCall(c.peer); else say('🛰️ Đang chơi qua đường dự phòng (khác mạng) – không có mic',3);
+  sendTo(c,{t:'hello',name:mySave.name,skin:mySave.skin,ver:NET_VER,team:myTeam}); AM.sfx('join');
+  net.fconn=null; if(!c.relay && net.peer) setTimeout(()=>{ try{ const f=net.peer.connect(c.peer,{serialization:'json',reliable:false,metadata:{fast:1}}); f.on('open',()=>{ if(net.conn===c) net.fconn=f; else f.close(); }); f.on('data',m=>onData(m,0)); f.on('close',()=>{ if(net.fconn===f) net.fconn=null; }); f.on('error',()=>{ if(net.fconn===f) net.fconn=null; }); }catch(e){} },300); // kênh nhanh (không chờ gói rớt) cho vị trí/điều khiển
+  if(!c.relay) vcGuestCall(c.peer); else say('🛰️ Đang chơi qua đường dự phòng (khác mạng) – không có mic',3);
 }
 async function createRoom(max,coop=false){
   AM.init();
@@ -2465,12 +2520,13 @@ async function createRoom(max,coop=false){
   net.peer.on('open',()=>{ document.body.classList.add('online'); net.mode='host'; net.code=code; relayHost(code,accept); setDoubles(max===4); status(lobbyText(),code); setTimeout(enterLobby,700); document.getElementById('start').textContent= max===4?'BẮT ĐẦU (máy vào chỗ trống)':'CHƠI VỚI MÁY'; if(max===2) document.getElementById('start').textContent='CHỜ BẠN VÀO...'; });
   net.peer.on('call',call=>vcHostCall(call));
   const accept=c=>{
+    if(c.metadata&&c.metadata.fast){ c.on('open',()=>{ const k=net.conns.find(x=>x.c.peer===c.peer); if(!k){ c.close(); return; } k.f=c; c.on('data',m=>onData(m,k.slot)); }); const off=()=>{ for(const k of net.conns) if(k.f===c) k.f=null; }; c.on('close',off); c.on('error',off); return; } // kênh nhanh của khách
     c.on('open',()=>{ // chỉ giữ chỗ khi kết nối đã thông (lần thử hụt/trễ của cùng 1 người không chiếm chỗ)
       const old=net.conns.find(x=>x.c.peer===c.peer && x.c!==c); if(old){ try{ old.c.close(); }catch{} net.conns=net.conns.filter(x=>x!==old); net.humans.delete(old.slot); } // cùng 1 người nối lại -> thay kết nối cũ
       const free=(coop?[2]:max===4?[1,2,3]:[1]).find(i=>!net.humans.has(i));
       if(free===undefined || S.state!=='title' && S.state!=='lobby' && max===2){ sendTo(c,{t:'full'}); setTimeout(()=>c.close(),300); return; }
       net.humans.add(free); if(net.bot) delete net.bot[free];
-      const k={c,slot:free}; net.conns.push(k); sendTo(c,{t:'welcome',slot:free,max,ver:NET_VER});
+      if(net.iqS) net.iqS[free]=0; const k={c,slot:free}; net.conns.push(k); sendTo(c,{t:'welcome',slot:free,max,ver:NET_VER});
       c.on('data',m=>onData(m,free));
       const drop=()=>{ vcDrop(c.peer); if(!net.conns.includes(k)) return; if(rv.cur&&rv.cur.voters.includes(free)) rvCancel((net.names[free]||'Một người')+' đã rời phòng'); net.conns=net.conns.filter(x=>x!==k); net.humans.delete(free); const nm=net.names[free]||'Một người'; delete net.names[free]; delete net.inp[free];
         setSlotChar(free,DEF_SKIN[free],DEF_NAME[free]); broadcastRoster(); if(S.state!=='title'&&S.state!=='lobby') say(`${nm} đã rời phòng – máy vào thay`,2); else status(lobbyText(),net.code); };
@@ -2540,7 +2596,7 @@ function onData(m,slot){
     if(m.t==='hello' && slot===1 && m.team) net.teamB=cleanTeam(m.team);
     if(m.t==='hello'){ if((m.ver|0)!==NET_VER) say('⚠️ Bạn vừa vào đang dùng bản game khác – bảo bạn ấy tải lại trang (Ctrl+Shift+R)',4); net.names[slot]=cleanName(m.name); setSlotChar(slot,sanitizeSkin(m.skin),net.names[slot]); broadcastRoster(); status(lobbyText(),net.code); }
     else if(m.t==='chat'){ const nm=net.names[slot]||DEF_NAME[slot], x=String(m.x||'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,80); if(x){ chatShow(nm,x); send({t:'chat',n:nm,x}); } }
-    else if(m.t==='in'){ net.inp[slot]={ix:clamp(+m.ix||0,-1,1),iz:clamp(+m.iz||0,-1,1),sp:m.sp===1}; }
+    else if(m.t==='in'){ if(m.q){ net.iqS=net.iqS||{}; if(m.q<=(net.iqS[slot]||0)) return; net.iqS[slot]=m.q; } net.inp[slot]={ix:clamp(+m.ix||0,-1,1),iz:clamp(+m.iz||0,-1,1),sp:m.sp===1}; }
     else if(m.t==='hit'){ if(!S.paused) humanHit(c,m.k==='drop'?'drop':m.k==='lob'?'lob':'auto',clamp(+m.p||0.6,POW_MIN,1),m.z===1); }
     else if(m.t==='jump'){ if(S.state==='rally' && !S.paused) doJump(c); }
     else if(m.t==='reqpause'){ setPaused(!!m.v,cleanName(m.by)); }
@@ -2690,7 +2746,7 @@ function separateChars(dt){ const cs=chars();
     pa.x-=nx*push; pa.z-=nz*push; pb.x+=nx*push; pb.z+=nz*push;
     const closing=(a.vel.x-b.vel.x)*nx+(a.vel.z-b.vel.z)*nz; // tốc độ lao vào nhau
     if(closing>3.2 && net.mode!=='guest' && opts.fall!==false && S.state==='rally' && !a.fall && !b.fall){ // đang tăng tốc mà tông nhau -> vấp/té
-      const kind=closing>RUN_H*0.95?'fall':'stumble'; startFall(a,kind,-nx,-nz); startFall(b,kind,nx,nz);
+      const kind=closing>3.8?'fall':'stumble'; /* tông mạnh (chạy vào nhau) là té hẳn */ startFall(a,kind,-nx,-nz); startFall(b,kind,nx,nz);
       ev({k:'sfx',n:'land',x:(pa.x+pb.x)/2,z:(pa.z+pb.z)/2}); if(kind==='fall') setTimeout(()=>cmt('collide',1),250); }
     for(const [c,s_] of [[a,-1],[b,1]]){ const vn=c.vel.x*nx+c.vel.z*nz; if(vn*s_<0){ c.vel.x-=vn*nx; c.vel.z-=vn*nz; } } // bỏ phần vận tốc lao vào nhau
     for(const c of [a,b]){ const ZM=TEN?hl+5:7.8, XM=TEN?hw+3.2:3.9, zmin=c.side>0?0.45:-ZM, zmax=c.side>0?ZM:-0.45; c.g.position.z=clamp(c.g.position.z,zmin,zmax); c.g.position.x=clamp(c.g.position.x,-XM,XM); } } }
@@ -2729,12 +2785,12 @@ function hostUpdate(dt){
   physicsTick(dt);
   if(S.state==='point_end' && !S.inFlight && S.pos.y<=0.03){ /* cầu nằm trên sân */ }
   if(net.mode==='host'){ net.sendT-=dt; if(net.sendT<=0){ net.sendT=S.state==='rally'?1/40:1/20;
-    net.seq=(net.seq||0)+1; send({t:'st',q:net.seq,c:[P,A,P2,A2].slice(0,S.doubles?4:2).map(packChar),d:S.doubles?1:0,sk:slotOf(serverChar()),s:S.pos.toArray().map(v=>+v.toFixed(3)),v:S.vel.toArray().map(v=>+v.toFixed(3)),sc:[S.score.player,S.score.ai],st:S.state,lh:S.lastHitter,sv:S.server,bx:S.boxSign,fl:S.inFlight?1:0,sp:+(S.sp.a).toFixed(2)}); } }
+    net.seq=(net.seq||0)+1; sendFast({t:'st',q:net.seq,c:[P,A,P2,A2].slice(0,S.doubles?4:2).map(packChar),d:S.doubles?1:0,sk:slotOf(serverChar()),s:S.pos.toArray().map(v=>+v.toFixed(3)),v:S.vel.toArray().map(v=>+v.toFixed(3)),sc:[S.score.player,S.score.ai],st:S.state,lh:S.lastHitter,sv:S.server,bx:S.boxSign,fl:S.inFlight?1:0,sp:+(S.sp.a).toFixed(2)}); } }
 }
 function guestUpdate(dt){
   const [ix,iz]=inputNow();
   const sx=+ix.toFixed(2), sz=+iz.toFixed(2), ssp=held('SPRINT')?1:0, chg=sx!==net.lix||sz!==net.liz||ssp!==net.lsp;
-  net.sendT-=dt; if(net.sendT<=0||chg){ net.sendT=(sx||sz)?1/45:1/15; net.lix=sx; net.liz=sz; net.lsp=ssp; send({t:'in',ix:sx,iz:sz,sp:ssp}); } // đổi hướng là gửi ngay, không đợi nhịp
+  net.sendT-=dt; if(net.sendT<=0||chg){ net.sendT=(sx||sz)?1/45:1/15; net.lix=sx; net.liz=sz; net.lsp=ssp; net.iq=(net.iq||0)+1; sendFast({t:'in',q:net.iq,ix:sx,iz:sz,sp:ssp}); } // đổi hướng là gửi ngay, không đợi nhịp
   net.pingT=(net.pingT||0)-dt; if(net.pingT<=0){ net.pingT=1; send({t:'pi',t0:performance.now()}); }
   const me=myChar(), lagS=Math.min(0.3,(net.rtt||0)/1000), age=R.at?Math.min(0.25,(performance.now()-R.at)/1000):0;
   for(let i=0;i<(R.c?R.c.length:0);i++){ const c=slotChar(i), d=R.c[i]; if(!d) continue;
@@ -2925,26 +2981,35 @@ function tenShot(c,sw,aimX,aimF){ const sgn=-c.side, from=S.pos.clone(), q=sw.qu
   return {type, v:sol.v, power:1, to}; }
 // ===== MÁY YẾU: giới hạn khung hình (màn 120Hz không chạy gấp đôi), chế độ tiết kiệm tự bật khi máy không kham nổi =====
 function lowCrowd(on){ for(const cr of [...Object.values(CROWDS),...(()=>{ try{ return TEN_CROWD?[TEN_CROWD]:[]; }catch(e){ return []; } })()]) cr.group.traverse(m=>{ if(!m.isInstancedMesh||m.count<4) { if(m.isInstancedMesh&&m.userData.full===undefined) m.userData.full=m.count; if(!m.isInstancedMesh) return; } if(m.userData.full===undefined) m.userData.full=m.count; if(m.userData.stick) return; m.count=on?(PERF.ultra?0:Math.ceil(m.userData.full*0.3)):m.userData.full; }); } // máy yếu: khán giả còn một nửa
-function applyLow(on){ lowCrowd(on); PERF.low=on; PERF.cap=60; sun.castShadow=!on; /* máy yếu: tắt hẳn bóng đổ */ sun.shadow.mapSize.set(on?512:1024,on?512:1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } if(grainEl) grainEl.style.display=on?'none':''; AQ.cap=on?1:Math.min(devicePixelRatio,1.5); AQ.cur=0; sun.shadow.autoUpdate=!on; sun.shadow.needsUpdate=true; renderer.setPixelRatio(on?Math.min(devicePixelRatio,0.7):(opts.hq?AQ.cap:1)); }
+function applyLow(on){ lowCrowd(on); PERF.low=on; PERF.cap=on?30:60; /* máy yếu: khoá 30 khung đều, đỡ giật cục */ sun.castShadow=!on; /* máy yếu: tắt hẳn bóng đổ */ sun.shadow.mapSize.set(on?512:1024,on?512:1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } if(grainEl) grainEl.style.display=on?'none':''; AQ.cap=on?1:Math.min(devicePixelRatio,1.5); AQ.cur=0; sun.shadow.autoUpdate=!on; sun.shadow.needsUpdate=true; renderer.setPixelRatio(on?Math.min(devicePixelRatio,0.7):(opts.hq?AQ.cap:1)); }
 // GỘP NHÂN VẬT: các miếng đứng yên so với khớp cha (thân, giày, mũ, vợt...) cùng vật liệu -> 1 lệnh vẽ. Theo dõi ~5 giây, miếng nào nhúc nhích/ẩn hiện thì giữ nguyên.
 function _charSnap(g){ const r=new Map(); g.traverse(o=>{ if(o.isMesh) r.set(o,o.matrix.elements.join(',')+'|'+(o.visible?1:0)+'|'+(o.material&&o.material.uuid)); }); return r; }
-function mergeCharParts(g,snaps){ const groups=new Map(); let n=0;
-  g.traverse(o=>{ if(!o.isMesh||o.children.length||o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(o.material)||o.userData._merged||o.userData._big||!o.visible||_animSet.has(o)) return;
+function mergeCharParts(g,snaps,allowLantern=false){ const groups=new Map(); let n=0;
+  if(!allowLantern){ // viền đen là con của từng mảnh thân -> đưa lên cùng khớp xương để gộp chung (vị trí/kích thước giữ nguyên)
+    const mv=[]; g.traverse(o=>{ if(!o.isMesh||!o.material||o.material.side!==THREE.BackSide||o.children.length) return; const b=o.parent; if(!b||!b.isMesh||!b.parent||b.userData._big) return; const k0=snaps[0].get(b), k1=snaps[0].get(o); if(!k0||!k1||snaps.some(sn=>sn.get(b)!==k0||sn.get(o)!==k1)) return; if(!b.visible||!o.visible) return; mv.push(o); });
+    for(const o of mv){ const b=o.parent; b.updateMatrix(); o.updateMatrix(); o.matrix.premultiply(b.matrix); o.matrix.decompose(o.position,o.quaternion,o.scale); b.parent.add(o); o.updateMatrix(); const k=o.matrix.elements.join(',')+'|1|'+o.material.uuid; for(const sn of snaps) sn.set(o,k); } }
+  g.traverse(o=>{ if(!o.isMesh||o.children.length||o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(o.material)||o.userData._merged||o.userData._big||!o.visible||(_animSet.has(o)&&!(allowLantern&&_lanternParts.has(o)))||(allowLantern&&_inEnd(o))) return;
     const k0=snaps[0].get(o); if(!k0||snaps.some(sn=>sn.get(o)!==k0)) return; const ge=o.geometry; if(!ge||!ge.attributes.position||!ge.attributes.normal) return;
-    const key=o.parent.uuid+'|'+o.material.uuid; if(!groups.has(key)) groups.set(key,{par:o.parent,mat:o.material,list:[]}); groups.get(key).list.push(o); });
-  for(const {par,mat,list} of groups.values()){ if(list.length<2) continue; const parts=[]; let tot=0;
+    const mt=o.material, vc=!mt.map&&!mt.vertexColors&&mt.color&&!mt.transparent&&/Toon|Lambert|Standard|Phong|Basic/.test(mt.type)&&!ge.attributes.color;
+    const key=o.parent.uuid+'|'+(vc?'VC|'+_matKey(mt).replace(/^([^|]*)\|[^|]*/,'$1|*')+'|'+o.castShadow:mt.uuid); if(!groups.has(key)) groups.set(key,{par:o.parent,mat:mt,vc,list:[]}); groups.get(key).list.push(o); });
+  for(const grp of groups.values()){ const {par,list}=grp; let mat=grp.mat; if(list.length<2) continue; const parts=[]; let tot=0; const multi=grp.vc&&list.some(o=>!o.material.color.equals(mat.color)); let C=null;
     for(const o of list){ const ge=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); o.updateMatrix(); ge.applyMatrix4(o.matrix); parts.push(ge); tot+=ge.attributes.position.count; }
-    const P=new Float32Array(tot*3), N=new Float32Array(tot*3), U=new Float32Array(tot*2); let off=0;
-    for(const ge of parts){ const c=ge.attributes.position.count; P.set(ge.attributes.position.array,off*3); N.set(ge.attributes.normal.array,off*3); if(ge.attributes.uv) U.set(ge.attributes.uv.array,off*2); off+=c; ge.dispose(); }
-    const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.BufferAttribute(P,3)); bg.setAttribute('normal',new THREE.BufferAttribute(N,3)); bg.setAttribute('uv',new THREE.BufferAttribute(U,2)); bg.computeBoundingSphere();
+    const P=new Float32Array(tot*3), N=new Float32Array(tot*3), U=new Float32Array(tot*2); let off=0; if(multi) C=new Float32Array(tot*3);
+    parts.forEach((ge,pi)=>{ const c=ge.attributes.position.count; P.set(ge.attributes.position.array,off*3); N.set(ge.attributes.normal.array,off*3); if(ge.attributes.uv) U.set(ge.attributes.uv.array,off*2); if(C){ const col=list[pi].material.color; for(let i=0;i<c;i++){ C[(off+i)*3]=col.r; C[(off+i)*3+1]=col.g; C[(off+i)*3+2]=col.b; } } off+=c; ge.dispose(); });
+    const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.BufferAttribute(P,3)); bg.setAttribute('normal',new THREE.BufferAttribute(N,3)); bg.setAttribute('uv',new THREE.BufferAttribute(U,2)); if(C){ bg.setAttribute('color',new THREE.BufferAttribute(C,3)); mat=mat.clone(); mat.vertexColors=true; mat.color.setRGB(1,1,1); } bg.computeBoundingSphere();
     const big=new THREE.Mesh(bg,mat); big.castShadow=list.some(o=>o.castShadow); big.receiveShadow=list.some(o=>o.receiveShadow); big.userData._big=true; par.add(big);
     for(const o of list){ o.visible=false; o.userData._merged=true; } n+=list.length-1; }
   return n; }
-function charOptTick(){ for(const c of chars()){ const u=c.g.userData; if(u._cmDone) continue; u._cmF=(u._cmF||0)+1;
+function charShadowTrim(c){ c.g.traverse(m=>{ if(!m.isMesh||!m.castShadow) return; if(m.material&&m.material.side===THREE.BackSide){ m.castShadow=false; return; } const ge=m.geometry; if(!ge.boundingSphere) ge.computeBoundingSphere(); const sc=m.getWorldScale(_tmpV3); if(ge.boundingSphere && ge.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)<0.025) m.castShadow=false; }); } // viền đen & mảnh tí hon (mắt, mũi...) không đổ bóng: bóng y hệt, bớt lượt vẽ
+const _tmpV3=new THREE.Vector3();
+function charOptTick(){ for(const c of chars()){ const u=c.g.userData; if(!u._shTrim){ u._shTrim=true; charShadowTrim(c); } if(u._cmDone) continue; u._cmF=(u._cmF||0)+1;
     if(u._cmF===20||u._cmF===160||u._cmF===300){ (u._cmS||(u._cmS=[])).push(_charSnap(c.g)); }
     if(u._cmF===300){ u._cmDone=true; try{ u._cmN=mergeCharParts(c.g,u._cmS); }catch(e){ console.warn('merge char',e); } u._cmS=null; } } }
-function lowOutlines(){ const on=PERF.low; for(const c of chars()) c.g.traverse(m=>{ if(m.isMesh && m.material && m.material.side===THREE.BackSide) m.visible=!on; }); } // máy yếu: bỏ viền đen nhân vật (~24 lệnh vẽ/người)
-function perfWatch(dt){ if(PERF.low && ((PERF.sf=(PERF.sf||0)+1)&1)) sun.shadow.needsUpdate=true; // máy yếu: bóng đổ cập nhật cách 1 khung
+function lowOutlines(){ const on=PERF.low; for(const c of chars()) c.g.traverse(m=>{ if(m.isMesh && m.material && m.material.side===THREE.BackSide && !m.userData._merged) m.visible=!on; }); } // máy yếu: bỏ viền đen nhân vật (~24 lệnh vẽ/người)
+const FPSEL=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:11px/1.3 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px;pointer-events:none;white-space:nowrap'; document.body.appendChild(d);
+  let gpu=''; try{ const gl=renderer.getContext(), e=gl.getExtension('WEBGL_debug_renderer_info'); gpu=e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):''; gpu=gpu.replace(/ANGLE \(|\)$|Direct3D.*|vs_.*|, OpenGL.*|\(0x[0-9A-Fa-f]+\)/g,'').replace(/\s+/g,' ').trim().slice(0,48); }catch(e){} return {d,gpu,n:0,t:0}; })();
+function fpsTick(){ const now=performance.now(); if(!FPSEL.t0) FPSEL.t0=now; FPSEL.n++; FPSEL.t=(now-FPSEL.t0)/1000; if(FPSEL.t<1) return; FPSEL.t0=now; const f=Math.round(FPSEL.n/FPSEL.t); FPSEL.n=0; FPSEL.t=0; FPSEL.d.textContent=f+' fps · '+(PERF.ultra?'siêu nhẹ':PERF.low?'tiết kiệm':'thường')+' · '+renderer.info.render.calls+' lệnh vẽ'+(FPSEL.gpu?' · '+FPSEL.gpu:''); FPSEL.d.style.color=f<30?'#ff8a80':f<50?'#ffe082':'#fff'; }
+function perfWatch(dt){ fpsTick(dt); if(PERF.low && ((PERF.sf=(PERF.sf||0)+1)&1)) sun.shadow.needsUpdate=true; // máy yếu: bóng đổ cập nhật cách 1 khung
   if(((PERF.k=(PERF.k||0)+1)%90===0 && PERF.low) || PERF.lowWas!==PERF.low){ PERF.lowWas=PERF.low; lowOutlines(); } if(PERF.low && !PERF.ultra && PERF.auto && !document.hidden && S.state!=='title'){ if(dt>1/40) PERF.ulT=(PERF.ulT||0)+dt; else PERF.ulT=Math.max(0,(PERF.ulT||0)-dt*0.5); if(PERF.ulT>3){ PERF.ultra=true; lowCrowd(true); renderer.setPixelRatio(Math.min(devicePixelRatio,0.6)); say('🔋 Máy hơi yếu: ẩn khán giả cho mượt',2.5); } }
   if(!PERF.auto||PERF.low||document.hidden||S.state==='title') { PERF.slowT=0; return; } // đã hạ độ phân giải tối đa mà vẫn dưới ~34 fps trong 4 giây -> bật tiết kiệm
   if(dt>1/45) PERF.slowT+=dt; else PERF.slowT=Math.max(0,PERF.slowT-dt*0.5); if(PERF.slowT>2.5){ try{ localStorage.setItem('clpp_low_auto2','1'); }catch(e){} applyLow(true); say('🔋 Đã bật chế độ tiết kiệm cho mượt và đỡ nóng máy',2.5); } }
