@@ -2564,12 +2564,12 @@ async function joinRoom(){
   net.code=code; status('Đang vào phòng '+code+'...'); AM.music('lobby');
   const p=new Peer(PEER_OPTS); net.peer=p; keepPeerAlive(p); let tries=0, done=false, tmr=0;
   let relayOn=false; const startRelay=()=>{ if(relayOn||done) return; relayOn=true; relayGuest(code,c=>{ if(done||net.peer!==p){ c.close(); return; } done=true; clearTimeout(tmr); status('Đã vào phòng '+code+' qua đường dự phòng...'); document.body.classList.add('online'); wireGuestConn(c); }); };
-  const attempt=()=>{ if(net.peer!==p||done) return; if(window.__forceRelay){ startRelay(); return; } tries++; if(tries>=2) startRelay(); if(tries>1) status(`Đang thử lại lần ${tries}/4 vào phòng ${code}...`);
+  const attempt=()=>{ if(net.peer!==p||done) return; if(window.__forceRelay){ startRelay(); return; } tries++; if(tries>=3) startRelay(); /* nối thẳng trước; dự phòng qua máy chủ xa chỉ khi thử 2 lần không được */ if(tries>1) status(`Đang thử lại lần ${tries}/4 vào phòng ${code}...`);
     const c=p.connect(PREFIX+code,{serialization:'json',reliable:true});
     c.on('open',()=>{ if(done) return; done=true; clearTimeout(tmr); document.body.classList.add('online'); wireGuestConn(c); });
     clearTimeout(tmr); tmr=setTimeout(()=>{ if(done||net.peer!==p) return; try{c.close();}catch{} if(tries<4) attempt(); else status('😢 Không nối được với phòng '+code+'. Bảo chủ phòng mở lại tab game (đừng thoát app), tải lại trang rồi thử lại nhé.'); },9000); };
   p.on('open',attempt);
-  p.on('error',e=>{ if(done) return; startRelay(); if(e.type==='peer-unavailable'){ if(tries<4){ clearTimeout(tmr); status('Chưa thấy phòng '+code+', đang tìm lại...'); setTimeout(attempt,2500); } else status('Không tìm thấy phòng '+code+'. Kiểm tra mã, và bảo chủ phòng giữ tab game đang mở.'); } else if(e.type!=='disconnected') status('Lỗi: '+e.type); });
+  p.on('error',e=>{ if(done) return; if(e.type!=='peer-unavailable'&&e.type!=='disconnected') startRelay(); if(e.type==='peer-unavailable'){ if(tries<4){ clearTimeout(tmr); status('Chưa thấy phòng '+code+', đang tìm lại...'); setTimeout(attempt,2500); } else status('Không tìm thấy phòng '+code+'. Kiểm tra mã, và bảo chủ phòng giữ tab game đang mở.'); } else if(e.type!=='disconnected') status('Lỗi: '+e.type); });
 }
 document.getElementById('create').onclick=()=>createRoom(2);
 { const rq=new URLSearchParams(location.search).get('room'); history.replaceState(null,'',location.pathname); if(rq && /^[A-Z0-9]{4,6}$/i.test(rq)){ document.getElementById('code').value=rq.toUpperCase(); status('Đang vào phòng '+rq.toUpperCase()+'...'); setTimeout(()=>joinRoom(),600); } }
@@ -2606,8 +2606,8 @@ addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||net.mode==='ai') 
 const R={c:null};
 function onData(m,slot){
   if(!m||typeof m!=='object') return;
-  if(m.t==='pi'){ if(net.mode==='host'){ const k=net.conns.find(x=>x.slot===slot); if(k) sendTo(k.c,{t:'po',t0:+m.t0||0}); } return; } // đo ping
-  if(m.t==='po'){ const r=performance.now()-(+m.t0||0); if(r>=0&&r<5000){ net.rtt=net.rtt?net.rtt*0.7+r*0.3:r; roomChipCode.textContent=(net.code||'')+' · '+Math.round(net.rtt)+'ms'; } return; }
+  if(m.t==='pi'){ if(net.mode==='host'){ const k=net.conns.find(x=>x.slot===slot); if(k) sendTo(k.f&&k.f.open?k.f:k.c,{t:'po',t0:+m.t0||0}); } return; } // trả ping qua kênh nhanh // đo ping
+  if(m.t==='po'){ const r=performance.now()-(+m.t0||0); if(r>=0&&r<5000){ net.rtt=net.rtt?net.rtt*0.7+r*0.3:r; const via=(net.conn&&net.conn.relay)?' · dự phòng':''; roomChipCode.textContent=(net.code||'')+' · '+Math.round(net.rtt)+'ms'+via; } return; }
   if(net.mode==='host'){
     const c=slotChar(slot);
     if(m.t==='rematch'){ if(S.state==='over'||S.state==='title'){ say(`${net.names[slot]||'Bạn'} muốn chơi lại – bắt đầu!`,1.5); startMatch(); } return; }
@@ -2809,7 +2809,7 @@ function guestUpdate(dt){
   const [ix,iz]=inputNow();
   const sx=+ix.toFixed(2), sz=+iz.toFixed(2), ssp=held('SPRINT')?1:0, chg=sx!==net.lix||sz!==net.liz||ssp!==net.lsp;
   net.sendT-=dt; if(net.sendT<=0||chg){ net.sendT=(sx||sz)?1/45:1/15; net.lix=sx; net.liz=sz; net.lsp=ssp; net.iq=(net.iq||0)+1; sendFast({t:'in',q:net.iq,ix:sx,iz:sz,sp:ssp}); } // đổi hướng là gửi ngay, không đợi nhịp
-  net.pingT=(net.pingT||0)-dt; if(net.pingT<=0){ net.pingT=1; send({t:'pi',t0:performance.now()}); }
+  net.pingT=(net.pingT||0)-dt; if(net.pingT<=0){ net.pingT=1; sendFast({t:'pi',t0:performance.now()}); }
   const me=myChar(), lagS=Math.min(0.3,(net.rtt||0)/1000), age=R.at?Math.min(0.25,(performance.now()-R.at)/1000):0;
   for(let i=0;i<(R.c?R.c.length:0);i++){ const c=slotChar(i), d=R.c[i]; if(!d) continue;
     if(c===me && S.state!=='auto_pos'){ // tự đi ngay trên máy mình (giống hệt cách chủ phòng tính), chủ phòng chỉ chỉnh nhẹ
@@ -3055,6 +3055,8 @@ function perfWatch(dt){ fpsTick(dt); if(PERF.low && ((PERF.sf=(PERF.sf||0)+1)&1)
   if(((PERF.k=(PERF.k||0)+1)%90===0 && PERF.low) || PERF.lowWas!==PERF.low){ PERF.lowWas=PERF.low; lowOutlines(); } if(PERF.low && !PERF.ultra && PERF.auto && !document.hidden && S.state!=='title'){ if(dt>1/40) PERF.ulT=(PERF.ulT||0)+dt; else PERF.ulT=Math.max(0,(PERF.ulT||0)-dt*0.5); if(PERF.ulT>3){ PERF.ultra=true; lowCrowd(true); renderer.setPixelRatio(Math.min(devicePixelRatio,0.85)); say('🔋 Máy hơi yếu: ẩn khán giả cho mượt',2.5); } }
   if(!PERF.auto||PERF.low||document.hidden||S.state==='title') { PERF.slowT=0; return; } // đã hạ độ phân giải tối đa mà vẫn dưới ~34 fps trong 4 giây -> bật tiết kiệm
   if(dt>1/45) PERF.slowT+=dt; else PERF.slowT=Math.max(0,PERF.slowT-dt*0.5); if(PERF.slowT>2.5){ PERF.slowT=0; } /* không tự hạ đồ hoạ: giữ mượt bằng độ phân giải tự thích ứng */ }
+const HIDDEN_TICK=(()=>{ let w=null, last=0; const tick=()=>{ if(!document.hidden||net.mode!=='host'||S.state==='title'||S.paused) { last=0; return; } const now=performance.now(); const dt=last?Math.min((now-last)/1000,1/20):1/30; last=now; try{ hostUpdate(dt); }catch(e){} };
+  try{ w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'],{type:'text/javascript'}))); w.onmessage=tick; }catch(e){ setInterval(tick,33); } return {}; })(); // chủ phòng chuyển tab: trận vẫn chạy cho khách
 function loop(){
   requestAnimationFrame(loop);
   const nowF=performance.now(); if(PERF.low && nowF-PERF.lastF < 1000/PERF.cap*0.75) return; PERF.lastF=nowF; // chỉ chặn màn >60Hz, màn 60Hz không bị bỏ khung // giới hạn FPS
