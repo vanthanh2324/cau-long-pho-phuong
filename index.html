@@ -1699,7 +1699,7 @@ function faceYaw(c,target,dt,k=10){ let d=target-c.g.rotation.y; d=Math.atan2(Ma
 // ================= GAME STATE =================
 const S={sp:{a:0}, state:'title', server:'player', score:{player:0,ai:0}, pos:new THREE.Vector3(), vel:new THREE.Vector3(), lastHitter:null, crossed:false, isServe:false, boxSign:1, paused:false, interval:false, diff:1, timer:0, shake:0, hitStop:0,
   acc:0, simT:0, rally:0, lastPred:null, lastLand:null, lastErr:null, contacts:0, inFlight:false, serveAt:0};
-const DIFF=[{speed:3.3,react:0.46,err:0.17,smash:0.15,leave:0.15,name:'Dễ'},{speed:4.0,react:0.3,err:0.1,smash:0.33,leave:0.45,name:'Vừa'},{speed:4.7,react:0.17,err:0.05,smash:0.58,leave:0.8,name:'Khó'},{speed:5.5,react:0.09,err:0.02,smash:0.78,leave:0.93,name:'Cực khó'}]; // giảm nhẹ cả 3 mức sau playtest
+const DIFF=[{speed:3.3,react:0.46,err:0.17,smash:0.15,leave:0.15,name:'Dễ'},{speed:4.0,react:0.3,err:0.1,smash:0.33,leave:0.45,name:'Vừa'},{speed:4.7,react:0.17,err:0.05,smash:0.58,leave:0.8,name:'Khó'},{speed:6.3,react:0.04,err:0.008,smash:0.92,leave:0.98,name:'Cực khó'}]; // giảm nhẹ cả 3 mức sau playtest
 const msgEl=document.getElementById('msg'), serveHint=document.getElementById('serveHint');
 const net={mode:'ai', peer:null, conn:null, conns:[], slot:0, max:2, humans:new Set([0]), inp:{}, names:{}, rIx:0, rIz:0, sendT:0, evId:0, seen:new Set(), seenQ:[], remoteSkin:null, remoteName:null};
 function sendTo(c,m){ if(c && c.open) try{ c.send(m); }catch(e){} }
@@ -2904,7 +2904,7 @@ function socMove(c,vx,vz,dt){ const want=Math.hypot(vx,vz), cur=Math.hypot(c.vel
 function socFace(c,yaw,dt,rate){ let d=yaw-c.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); const mx=rate*dt; c.g.rotation.y+=clamp(d,-mx,mx); }
 function socAI(c,dt){ if(SOC.sp&&SOC.sp.taker===c){ socMove(c,0,0,dt); return; }
   if(c.dive>0){ const t=0.95-c.dive; c.vel.x=0; c.vel.z=(t<0.4&&Math.abs(c.diveZ-c.g.position.z)>1.15)?c.diveDir*c.diveV:c.vel.z*Math.max(0,1-dt*10); c.g.position.z+=c.vel.z*dt; c.g.position.z=clamp(c.g.position.z,-SF.GW/2-0.8,SF.GW/2+0.8); return; }
-  if(c.fallT>0){ socMove(c,0,0,dt); return; } const B=SOC.ball.position, p=c.g.position, own=SOC.owner, sp=[4.4,4.9,5.4,6.0][SOC.diff]||4.9; let tx,tz,spd=sp;
+  if(c.fallT>0){ socMove(c,0,0,dt); return; } const B=SOC.ball.position, p=c.g.position, own=SOC.owner, sp=[4.4,4.9,5.4,6.6][SOC.diff]||4.9; let tx,tz,spd=sp;
   const dB=Math.hypot(B.x-p.x,B.z-p.z), goalX=-c.dir*SF.L/2;
   if(c.role===0 && SOC.held===c){ c.hold=(c.hold||0)+dt; tx=goalX+c.dir*1.2; tz=0; spd=1.5; if(c.hold>1.0){ c.hold=0; const m=socBestMate(c,new THREE.Vector3(c.dir,0,0)); if(m){ const to=new THREE.Vector3(m.g.position.x-p.x,0,m.g.position.z-p.z); socKickBall(c,to,clamp(to.length()*0.9+4,7,15),to.length()>9?3.5:1.0); } else socKickBall(c,new THREE.Vector3(c.dir,0,0),14,4); } }
   else if(c.role===0){ tx=goalX+c.dir*0.6; tz=clamp(B.z*0.4,-SF.GW/2+0.3,SF.GW/2-0.3);
