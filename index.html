@@ -1820,7 +1820,7 @@ function fallTick(dt){ sprintTick(dt); for(const c of chars()){ const f=c.fall; 
 function fallSpeed(c){ const f=c.fall; if(!f) return 1; if(f.kind==='stumble') return 0.55; return f.t<f.down?0.1:0.45; }
 function doJump(c){ if(c.fall && c.fall.lock>0) return false; if(c.y<=0 && c.jumpPrep<=0){ c.jumpPrep=0.07; return true; } return false; }
 // XOAY NGƯỜI NHƯ NGƯỜI THẬT: đứng chờ thì mặt hướng lưới (dõi theo cầu); chạy ngang -> nghiêng người theo hướng chạy; lùi sâu -> xoay hông sang bên (bước chéo); vung vợt -> quay nhanh về lưới
-function courtFace(c,dt){ if(c.racketHead && c._tenR!==TEN){ c._tenR=TEN; if(c.tenRacket){ c.racket.visible=!TEN; c.tenRacket.visible=TEN; } else c.racketHead.scale.setScalar(TEN?1.4:1); } // tennis: cầm vợt tennis const base=(c.side>0?Math.PI:0)+clamp(-c.side*(S.pos.x-c.g.position.x)*0.08,-0.35,0.35);
+function courtFace(c,dt){ if(c.racketHead && c._tenR!==TEN){ c._tenR=TEN; if(c.tenRacket){ c.racket.visible=!TEN; c.tenRacket.visible=TEN; } else c.racketHead.scale.setScalar(TEN?1.4:1); } const base=(c.side>0?Math.PI:0)+clamp(-c.side*(S.pos.x-c.g.position.x)*0.08,-0.35,0.35);
   const sp=Math.hypot(c.vel.x,c.vel.z), busy=c.swing||c.fall||c.y>0.02||c.jumpPrep>0; let tgt=base, k=6;
   if(!busy && sp>1.2){ let rel=Math.atan2(c.vel.x,c.vel.z)-base; rel=Math.atan2(Math.sin(rel),Math.cos(rel));
     if(Math.abs(rel)>2.5) rel=(Math.sign(-c.side*c.vel.x)||1)*1.25; // lùi thẳng: xoay hông sang bên, không quay lưng lại lưới
