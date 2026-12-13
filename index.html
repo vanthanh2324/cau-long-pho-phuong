@@ -3015,7 +3015,27 @@ function charShadowTrim(c){ c.g.traverse(m=>{ if(!m.isMesh||!m.castShadow) retur
 const _tmpV3=new THREE.Vector3();
 function charOptTick(){ for(const c of chars()){ const u=c.g.userData; if(!u._shTrim){ u._shTrim=true; charShadowTrim(c); } if(u._cmDone) continue; u._cmF=(u._cmF||0)+1;
     if(u._cmF===20||u._cmF===160||u._cmF===300){ (u._cmS||(u._cmS=[])).push(_charSnap(c.g)); }
-    if(u._cmF===300){ u._cmDone=true; try{ u._cmN=mergeCharParts(c.g,u._cmS); }catch(e){ console.warn('merge char',e); } u._cmS=null; } } }
+    if(u._cmF===300){ u._cmDone=true; try{ u._cmN=mergeCharParts(c.g,u._cmS); }catch(e){ console.warn('merge char',e); } u._cmS=null; try{ u._skN=skinChar(c); }catch(e){ console.warn('skin char',e); } } } }
+// Gộp cả thân nhân vật thành vài khối có xương: mỗi mảnh cũ làm 1 "xương" -> cử động y hệt, hình y hệt, chỉ ít lệnh vẽ hơn
+function skinChar(c){ const g=c.g; g.updateMatrixWorld(true); const groups=new Map(); let cnt=0;
+  g.traverse(o=>{ if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(o.material)||o.userData._skin||!o.layers.isEnabled(0)) return; for(let p=o;p&&p!==g.parent;p=p.parent) if(!p.visible) return;
+    const mt=o.material, ge=o.geometry; if(!mt||mt.isShaderMaterial||!ge.attributes.position||!ge.attributes.normal||ge.morphAttributes.position) return;
+    const vc=!mt.map&&mt.color&&!mt.vertexColors&&!ge.attributes.color; const k=(vc?'VC|'+_matKey(mt).replace(/^([^|]*)\|[^|]*/,'$1|*'):_matKey(mt)+'|'+mt.uuid)+'|'+o.castShadow+'|'+o.receiveShadow;
+    if(!groups.has(k)) groups.set(k,{mat:mt,vc,list:[]}); groups.get(k).list.push(o); cnt++; });
+  if(groups.size>=cnt) return 0; const bones=[], bIdx=new Map(), inv=[];
+  for(const grp of groups.values()) for(const o of grp.list){ bIdx.set(o,bones.length); bones.push(o); inv.push(o.matrixWorld.clone().invert()); }
+  const sk=new THREE.Skeleton(bones,inv); const upd=sk.update.bind(sk);
+  sk.update=function(){ upd(); const bm=this.boneMatrices; for(let i=0;i<bones.length;i++){ let v=true; for(let p=bones[i];p&&p!==g;p=p.parent) if(!p.visible){ v=false; break; } if(!v) bm.fill(0,i*16,i*16+16); } };
+  let n=0;
+  for(const grp of groups.values()){ const {list}=grp; let mat=grp.mat; const multi=grp.vc&&list.some(o=>!o.material.color.equals(mat.color)); let tot=0; const parts=[];
+    for(const o of list){ const ge=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); ge.applyMatrix4(o.matrixWorld); parts.push(ge); tot+=ge.attributes.position.count; }
+    const P=new Float32Array(tot*3), N=new Float32Array(tot*3), U=new Float32Array(tot*2), SI=new Uint16Array(tot*4), SW=new Float32Array(tot*4); const C=multi?new Float32Array(tot*3):null; let off=0;
+    parts.forEach((ge,pi)=>{ const c2=ge.attributes.position.count, b=bIdx.get(list[pi]); P.set(ge.attributes.position.array,off*3); N.set(ge.attributes.normal.array,off*3); if(ge.attributes.uv) U.set(ge.attributes.uv.array,off*2);
+      for(let i=0;i<c2;i++){ SI[(off+i)*4]=b; SW[(off+i)*4]=1; } if(C){ const col=list[pi].material.color; for(let i=0;i<c2;i++){ C[(off+i)*3]=col.r; C[(off+i)*3+1]=col.g; C[(off+i)*3+2]=col.b; } } off+=c2; ge.dispose(); });
+    const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.BufferAttribute(P,3)); bg.setAttribute('normal',new THREE.BufferAttribute(N,3)); bg.setAttribute('uv',new THREE.BufferAttribute(U,2)); bg.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(SI,4)); bg.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4)); if(C){ bg.setAttribute('color',new THREE.BufferAttribute(C,3)); mat=mat.clone(); mat.vertexColors=true; mat.color.setRGB(1,1,1); }
+    const sm=new THREE.SkinnedMesh(bg,mat); sm.castShadow=list[0].castShadow; sm.receiveShadow=list[0].receiveShadow; sm.frustumCulled=false; sm.userData._skin=true; sm.userData._big=true; g.add(sm); sm.bind(sk,new THREE.Matrix4());
+    for(const o of list){ o.userData._skin=true; o.layers.disableAll(); } n+=list.length; }
+  return n; }
 function lowOutlines(){ const on=PERF.low; for(const c of chars()) c.g.traverse(m=>{ if(m.isMesh && m.material && m.material.side===THREE.BackSide && !m.userData._merged) m.visible=!on; }); } // máy yếu: bỏ viền đen nhân vật (~24 lệnh vẽ/người)
 const FPSEL=(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:11px/1.3 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px;pointer-events:none;white-space:nowrap'; document.body.appendChild(d);
   let gpu=''; try{ const gl=renderer.getContext(), e=gl.getExtension('WEBGL_debug_renderer_info'); gpu=e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):''; gpu=gpu.replace(/ANGLE \(|\)$|Direct3D.*|vs_.*|, OpenGL.*|\(0x[0-9A-Fa-f]+\)/g,'').replace(/\s+/g,' ').trim().slice(0,48); }catch(e){} return {d,gpu,n:0,t:0}; })();
