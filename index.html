@@ -2471,7 +2471,7 @@ function renderPreview(dt){ if(!pChar) return; if(!drag) pYaw+=dt*0.35; pChar.g.
 // không cần tài khoản; dữ liệu trận đi qua máy chủ công khai theo mã phòng; không có mic trên đường này
 const RELAY_BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const RELAY={cli:null};
-function loadMqtt(){ return new Promise((res,rej)=>{ if(window.mqtt) return res(); const s=document.createElement('script'); s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'; s.onload=res; s.onerror=()=>rej(); document.head.appendChild(s); }); }
+let _mqP=null; function loadMqtt(){ if(window.mqtt) return Promise.resolve(); if(_mqP) return _mqP; return _mqP=new Promise((res,rej)=>{ if(window.mqtt) return res(); const s=document.createElement('script'); s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'; s.onload=res; s.onerror=()=>{ _mqP=null; rej(); }; document.head.appendChild(s); }); }
 function relayConnect(){ return new Promise(async (res,rej)=>{ try{ await loadMqtt(); }catch{ return rej('lib'); }
   let i=0; const tryB=()=>{ if(i>=RELAY_BROKERS.length) return rej('broker'); const url=RELAY_BROKERS[i++]; let ok=false;
     const cli=mqtt.connect(url,{clientId:'clpp_'+Math.random().toString(36).slice(2,10),clean:true,connectTimeout:6000,reconnectPeriod:2000,keepalive:20});
@@ -2490,20 +2490,24 @@ function makeRelayConn(pub,id){ const h={}; const c={peer:'relay:'+id, relay:tru
 async function relayHost(code,accept){ relayStop(); let cli; try{ cli=await relayConnect(); }catch{ return; } if(net.code!==code||net.mode!=='host'){ try{cli.end(true);}catch{} return; }
   RELAY.cli=cli; RELAY.links={}; const base=relayBase(code); cli.subscribe(base+'/h',{qos:0});
   cli.on('message',(tp,buf)=>{ let m; try{ m=JSON.parse(buf.toString()); }catch{ return; } if(!m||typeof m.f!=='string'||m.f.length>20) return; let L=RELAY.links[m.f];
-    if(m.k==='hi'){ if(L&&L.open) return; const pub=o=>cli.publish(base+'/g/'+m.f,JSON.stringify(o),{qos:0}); L=RELAY.links[m.f]=makeRelayConn(pub,m.f); accept(L); pub({k:'ok'}); L.open=true; L._emit('open'); return; }
+    if(m.k==='hi'){ if(L&&L.open){ cli.publish(base+'/g/'+m.f,'{"k":"ok"}',{qos:0}); return; } const pub=o=>cli.publish(base+'/g/'+m.f,JSON.stringify(o),{qos:0}); L=RELAY.links[m.f]=makeRelayConn(pub,m.f); accept(L); pub({k:'ok'}); L.open=true; L._emit('open'); return; }
     if(!L) return; L.last=performance.now(); if(m.k==='d') L._emit('data',m.d); else if(m.k==='bye'){ L.open=false; delete RELAY.links[m.f]; L._emit('close'); } });
   RELAY.hb=setInterval(()=>{ const now=performance.now(); for(const id in RELAY.links){ const L=RELAY.links[id]; if(!L.open) continue; cli.publish(base+'/g/'+id,'{"k":"p"}',{qos:0}); if(now-L.last>15000){ L.open=false; delete RELAY.links[id]; L._emit('close'); } } },4000); }
 // khách: vào phòng qua relay
 async function relayGuest(code,onOpen){ relayStop(); let cli; try{ cli=await relayConnect(); }catch{ return false; }
   RELAY.cli=cli; const base=relayBase(code), id=Math.random().toString(36).slice(2,12), pub=o=>cli.publish(base+'/h',JSON.stringify(Object.assign({f:id},o)),{qos:0});
-  const c=makeRelayConn(pub,'host'); c.peer='relay-host'; cli.subscribe(base+'/g/'+id,{qos:0});
+  const c=makeRelayConn(pub,'host'); c.peer='relay-host'; cli.subscribe(base+'/g/'+id,{qos:0},()=>pub({k:'hi'}));
   cli.on('message',(tp,buf)=>{ let m; try{ m=JSON.parse(buf.toString()); }catch{ return; } c.last=performance.now();
     if(m.k==='ok'&&!c.open){ c.open=true; onOpen(c); c._emit('open'); } else if(m.k==='d') c._emit('data',m.d); else if(m.k==='bye'&&c.open){ c.open=false; c._emit('close'); } });
-  let n=0; const hi=setInterval(()=>{ if(c.open||!RELAY.cli||n++>6){ clearInterval(hi); return; } pub({k:'hi'}); },1500); pub({k:'hi'});
+  let n=0; const hi=setInterval(()=>{ if(c.open||!RELAY.cli||n++>8){ clearInterval(hi); return; } pub({k:'hi'}); },1000); /* hi đầu gửi sau khi subscribe xong */
   RELAY.hb=setInterval(()=>{ if(!c.open) return; pub({k:'p'}); if(performance.now()-c.last>15000){ c.open=false; c._emit('close'); } },4000);
   addEventListener('beforeunload',()=>{ try{ pub({k:'bye'}); }catch{} });
   return true; }
-function loadPeer(){ return new Promise((res,rej)=>{ if(window.Peer) return res(); const s=document.createElement('script'); s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s.onload=res; s.onerror=()=>rej(); document.head.appendChild(s); }); }
+let _peerP=null; function loadPeer(){ if(window.Peer) return Promise.resolve(); if(_peerP) return _peerP; return _peerP=new Promise((res,rej)=>{ if(window.Peer) return res(); const s=document.createElement('script'); s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s.onload=res; s.onerror=()=>{ _peerP=null; rej(); }; document.head.appendChild(s); }); }
+// vào trang là tải sẵn thư viện online + mở sẵn kết nối máy chủ mối (không chặn chơi offline)
+let WARM=null; function warmPeer(){ loadPeer().then(()=>{ if(net.peer||(WARM&&!WARM.destroyed)) return; try{ WARM=new Peer(PEER_OPTS); WARM.on('error',()=>{}); }catch(e){ WARM=null; } }).catch(()=>{}); }
+setTimeout(()=>{ loadPeer().catch(()=>{}); },1200);
+{ const _wc=()=>{ const ci=document.getElementById('code'); if(ci) ci.addEventListener('focus',warmPeer,{once:true}); }; if(document.readyState==='loading') addEventListener('DOMContentLoaded',_wc); else _wc(); }
 const PREFIX='caulong-phophuong-v1-', NET_VER=3;
 // nhiều STUN + TURN công cộng (relay) để nối được cả mạng 4G / wifi công ty / NAT khó, ai làm chủ phòng cũng vào được
 const PEER_OPTS={ debug:0, config:{ iceServers:[
@@ -2562,17 +2566,17 @@ async function joinRoom(){
   try{ await loadPeer(); }catch{ return status('Không tải được thư viện online (kiểm tra mạng).'); }
   if(net.peer) net.peer.destroy();
   net.code=code; status('Đang vào phòng '+code+'...'); AM.music('lobby');
-  const p=new Peer(PEER_OPTS); net.peer=p; keepPeerAlive(p); let tries=0, done=false, tmr=0;
+  const p=(WARM&&!WARM.destroyed&&!WARM.disconnected)?WARM:new Peer(PEER_OPTS); WARM=null; net.peer=p; keepPeerAlive(p); let tries=0, done=false, tmr=0;
   let relayOn=false; const startRelay=()=>{ if(relayOn||done) return; relayOn=true; relayGuest(code,c=>{ if(done||net.peer!==p){ c.close(); return; } done=true; clearTimeout(tmr); status('Đã vào phòng '+code+' qua đường dự phòng...'); document.body.classList.add('online'); wireGuestConn(c); }); };
   const attempt=()=>{ if(net.peer!==p||done) return; if(window.__forceRelay){ startRelay(); return; } tries++; if(tries>=3) startRelay(); /* nối thẳng trước; dự phòng qua máy chủ xa chỉ khi thử 2 lần không được */ if(tries>1) status(`Đang thử lại lần ${tries}/4 vào phòng ${code}...`);
     const c=p.connect(PREFIX+code,{serialization:'json',reliable:true});
     c.on('open',()=>{ if(done) return; done=true; clearTimeout(tmr); document.body.classList.add('online'); wireGuestConn(c); });
     clearTimeout(tmr); tmr=setTimeout(()=>{ if(done||net.peer!==p) return; try{c.close();}catch{} if(tries<4) attempt(); else status('😢 Không nối được với phòng '+code+'. Bảo chủ phòng mở lại tab game (đừng thoát app), tải lại trang rồi thử lại nhé.'); },9000); };
-  p.on('open',attempt);
+  if(p.open) setTimeout(attempt,0); else p.on('open',attempt); /* peer mở sẵn: vào ngay */
   p.on('error',e=>{ if(done) return; if(e.type!=='peer-unavailable'&&e.type!=='disconnected') startRelay(); if(e.type==='peer-unavailable'){ if(tries<4){ clearTimeout(tmr); status('Chưa thấy phòng '+code+', đang tìm lại...'); setTimeout(attempt,2500); } else status('Không tìm thấy phòng '+code+'. Kiểm tra mã, và bảo chủ phòng giữ tab game đang mở.'); } else if(e.type!=='disconnected') status('Lỗi: '+e.type); });
 }
 document.getElementById('create').onclick=()=>createRoom(2);
-{ const rq=new URLSearchParams(location.search).get('room'); history.replaceState(null,'',location.pathname); if(rq && /^[A-Z0-9]{4,6}$/i.test(rq)){ document.getElementById('code').value=rq.toUpperCase(); status('Đang vào phòng '+rq.toUpperCase()+'...'); setTimeout(()=>joinRoom(),600); } }
+{ const rq=new URLSearchParams(location.search).get('room'); history.replaceState(null,'',location.pathname); if(rq && /^[A-Z0-9]{4,6}$/i.test(rq)){ document.getElementById('code').value=rq.toUpperCase(); status('Đang vào phòng '+rq.toUpperCase()+'...'); loadPeer().catch(()=>{}); setTimeout(()=>joinRoom(),50); } }
 document.getElementById('create4').onclick=()=>createRoom(4);
 document.getElementById('createCoop').onclick=()=>createRoom(4,true);
 document.getElementById('join').onclick=joinRoom;
