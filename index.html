@@ -2733,7 +2733,7 @@ function visuals(dt){
   // camera sau lưng nhân vật mình; nhìn hơi về phía cầu; rung nhẹ khi đập
   const px=mc.g.position.x*(window.__camFlip?-1:1), pz=mc.g.position.z*(window.__camFlip?-1:1), wide=opts.wide;
   const focusZ = S.inFlight? clamp(S.pos.z,-7,7)*0.25 : 0;
-  camTarget.set(px*0.4, wide?7.2:6.2, pz+(wide?9.5:8.4)*f); // góc gần: lùi xa + cao hơn để thấy rõ sân và đối thủ
+  camTarget.set(px*0.4, wide?7.42:6.2, pz+(wide?9.5:8.4)*f); // góc gần: lùi xa + cao hơn để thấy rõ sân và đối thủ
   if(S.state==='point_end'){ camTarget.y+=0.6; camTarget.z+=1.0*f; }
   camera.position.lerp(camTarget, Math.min(1,dt*3)); updateEndOcclusion();
   camLook.lerp(_v1.set(px*0.25+(S.inFlight?S.pos.x*0.15:0), 0.9, pz-6*f+focusZ), Math.min(1,dt*4));
