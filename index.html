@@ -1694,6 +1694,14 @@ function sprintTick(dt){ for(const c of chars()){ const sp=Math.hypot(c.vel.x,c.
 function fallTick(dt){ sprintTick(dt); for(const c of chars()){ const f=c.fall; if(!f) continue; f.t+=dt; f.lock=Math.max(0,f.lock-dt); if(f.t>=f.dur || S.state==='auto_pos' || S.state==='serve_ready') c.fall=null; } }
 function fallSpeed(c){ const f=c.fall; if(!f) return 1; if(f.kind==='stumble') return 0.55; return f.t<f.down?0.1:0.45; }
 function doJump(c){ if(c.fall && c.fall.lock>0) return false; if(c.y<=0 && c.jumpPrep<=0){ c.jumpPrep=0.07; return true; } return false; }
+// XOAY NGƯỜI NHƯ NGƯỜI THẬT: đứng chờ thì mặt hướng lưới (dõi theo cầu); chạy ngang -> nghiêng người theo hướng chạy; lùi sâu -> xoay hông sang bên (bước chéo); vung vợt -> quay nhanh về lưới
+function courtFace(c,dt){ const base=(c.side>0?Math.PI:0)+clamp(-c.side*(S.pos.x-c.g.position.x)*0.08,-0.35,0.35);
+  const sp=Math.hypot(c.vel.x,c.vel.z), busy=c.swing||c.fall||c.y>0.02||c.jumpPrep>0; let tgt=base, k=6;
+  if(!busy && sp>1.2){ let rel=Math.atan2(c.vel.x,c.vel.z)-base; rel=Math.atan2(Math.sin(rel),Math.cos(rel));
+    if(Math.abs(rel)>2.5) rel=(Math.sign(-c.side*c.vel.x)||1)*1.25; // lùi thẳng: xoay hông sang bên, không quay lưng lại lưới
+    const w=clamp((sp-1.2)/2.8,0,1); tgt=base+clamp(rel,-1.3,1.3)*w*0.85; k=7; }
+  else if(busy) k=14;
+  faceYaw(c,tgt,dt,k); }
 function faceYaw(c,target,dt,k=10){ let d=target-c.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); c.g.rotation.y+=d*Math.min(1,dt*k); }
 
 // ================= GAME STATE =================
@@ -1821,6 +1829,9 @@ function doHit(c, sw){
   if(isHuman(c)){ let ax,af; if(c===P){ [ax,af]=aimNow(); } else { const q=remoteIn(c), r=(Math.abs(q[0])>0.2||Math.abs(q[1])>0.2)?q:(c._aim&&S.simT-c._aim.t<0.7?[c._aim.x,c._aim.z]:q); ax=r[0]; af=-r[1]*c.side; } // khách: hướng phím đã lật trong remoteIn
     const W=courtW()-0.35; sw.aimed=Math.abs(ax)>0.12||Math.abs(af)>0.12;
     sw.aimAF=[clamp(ax,-1,1),clamp(af,-1,1)]; sw.aimed=true; aimX=ax*W; aimF=0; } // người chơi: cầu đi đúng điểm vòng ngắm
+  else if(S.diff>=3){ // Cực khó: đánh vào chỗ trống — góc xa người chơi, đẩy sâu nếu đối thủ đứng lưới, kéo ngắn nếu đối thủ lùi sâu
+    const opp=chars().filter(x=>x.side!==c.side), ox=oppAvgX(c), oz=opp.reduce((a,x)=>a+Math.abs(x.g.position.z),0)/opp.length, W=courtW()-0.3;
+    aimX=(ox>0?-1:1)*(W-Math.random()*0.35); aimF= oz<3.2 ? 1 : (sw.kind==='drop'?-1:-0.15); }
   else aimX = oppAvgX(c)>0 ? -1.0-Math.random()*1.4 : 1.0+Math.random()*1.4;
   const sh=shotFromContact(c,sw,aimX,aimF);
   S.vel.copy(sh.v); S.sp.a=0;
@@ -1847,7 +1858,7 @@ function planTeam(side){
   const d=DIFF[S.diff], team=chars().filter(c=>c.side===side); team.forEach(c=>aiState(c).plan=false);
   _pp.copy(S.pos); _pv.copy(S.vel); _spB.a=S.sp?S.sp.a:0; let best=null, t=0; const wantSmash=Math.random()<d.smash;
   // chọn điểm đỡ mà người gần nhất CHẠY KỊP (tính thời gian phản xạ + tốc độ), ưu tiên điểm cao dễ đánh
-  const spd=d.speed||4, reach=0.75, tReact=d.react||0.2;
+  const spd=d.speed||4, reach=S.diff>=3?0.95:0.75, tReact=d.react||0.2;
   const canReach=(p,tt)=>team.some(c=>{ const dd=Math.max(0,Math.hypot(c.g.position.x-p.x,c.g.position.z-p.z)-reach); return dd/(c===P2?4.6:spd)+tReact+0.12<=tt; });
   let fallback=null;
   for(;t<4;t+=PHYS_DT){ stepPhys(_pp,_pv,PHYS_DT,false,_spB); if(_pp.y<0.02) break;
@@ -1866,7 +1877,7 @@ function planTeam(side){
   const st=aiState(r); st.plan=true; st.react=d.react*(0.8+Math.random()*0.4)*(r===P2?0.7:1);
   const land=predictLanding(S.pos,S.vel); st.willLeave=!!(land && (Math.abs(land.x)>courtW()+0.25 || land.z*side>hl+0.25) && Math.random()<d.leave);
   st.hitT=S.simT+best.t; st.hitPos=best.p; st.jump=!!best.jump;
-  st.swingErr=(Math.random()-.5)*2*d.err*(r===P2?0.6:1); st.kind = best.p.y>1.8 ? (Math.random()<0.3?'drop':'auto') : best.p.y<1.0 && Math.random()<0.3 ? 'lob' : (Math.random()<0.35?'drop':'auto');
+  st.swingErr=(Math.random()-.5)*2*d.err*(r===P2?0.6:1); if(S.diff>=3){ const opp=chars().filter(x=>x.side!==side), oz=opp.reduce((a,x)=>a+Math.abs(x.g.position.z),0)/opp.length; st.kind = oz>4.2 ? (Math.random()<0.65?'drop':'auto') : best.p.y<1.0 ? 'lob' : 'auto'; } else st.kind = best.p.y>1.8 ? (Math.random()<0.3?'drop':'auto') : best.p.y<1.0 && Math.random()<0.3 ? 'lob' : (Math.random()<0.35?'drop':'auto');
   st.target.set(best.p.x-side*0.35, 0, best.p.z+side*0.35); if(best.p.y<1) st.target.z+=side*0.15;
 }
 function basePos(c){ const s=c.side; if(!S.doubles) return _v4.set(0,0,s*3.4);
@@ -1882,7 +1893,7 @@ function aiTick(c,dt){
       const tt=st.hitT-S.simT;
       if(st.jump && c.y<=0 && tt<0.42 && tt>0.25) doJump(c);
       const tc=SW_DEF[classifySwing(c,st.hitPos,null)].tc;
-      if(!c.swing && tt<=tc+st.swingErr){ startSwing(c,st.kind,undefined,undefined,0.45+Math.random()*0.45); ev({k:'swing',w:slotOf(c),kind:st.kind,type:c.swing.type,tg:c.swing.target.toArray()}); st.plan=false; }
+      if(!c.swing && tt<=tc+st.swingErr){ startSwing(c,st.kind,undefined,undefined,S.diff>=3?0.7+Math.random()*0.3:0.45+Math.random()*0.45); if(S.diff>=3 && c.swing && st.kind!=='lob' && Math.random()<0.35) c.swing.spin=true; ev({k:'swing',w:slotOf(c),kind:st.kind,type:c.swing.type,tg:c.swing.target.toArray()}); st.plan=false; }
     }
   } else if(S.state==='serve_ready' && serverChar()===c){ S.timer+=dt; if(S.timer>1.1) startServe(Math.random()<0.55?'drop':'auto',0.5+Math.random()*0.35); }
   moveChar(c,ix,iz,dt,c===P2?4.6:d.speed);
@@ -1999,18 +2010,19 @@ function endGame(winner,w,l){
 const _s0=new THREE.Vector3(), _r0=new THREE.Vector3(), _r1=new THREE.Vector3(), _d0=new THREE.Vector3(), _d1=new THREE.Vector3(), _seg=new THREE.Vector3();
 const R_HIT=0.17;
 // HỖ TRỢ NGƯỜI MỚI (V2.3) theo độ khó: win = nới cửa sổ tiếp xúc, tol = nới bán kính mặt vợt, buf = giữ lệnh đánh chờ cầu vào tầm (giây)
-const ASSIST=[{win:2.3,tol:1.8,buf:0.36},{win:2.05,tol:1.65,buf:0.3},{win:1.7,tol:1.42,buf:0.22}]; const AI_ASSIST={win:1.1,tol:1.05,buf:0.08}; // nới thêm sau playtest (bắt điểm đánh dễ hơn)
+const ASSIST=[{win:2.3,tol:1.8,buf:0.36},{win:2.05,tol:1.65,buf:0.3},{win:1.7,tol:1.42,buf:0.22},{win:1.5,tol:1.3,buf:0.18}]; const AI_ASSIST={win:1.1,tol:1.05,buf:0.08}, AI_PRO={win:1.6,tol:1.9,buf:0.1}; // Cực khó: máy canh chuẩn như VĐV, gần như không hụt // nới thêm sau playtest (bắt điểm đánh dễ hơn)
 const assist=()=>ASSIST[S.diff|0]||ASSIST[1];
 function segDistOrigin(a,b){ _seg.subVectors(b,a); const l2=_seg.lengthSq(); let t=l2>0?clamp(-a.dot(_seg)/l2,0,1):0; return Math.hypot(a.x+_seg.x*t,a.y+_seg.y*t,a.z+_seg.z*t); }
 function racketContact(c,f0,f1){ // swept: chuyển động tương đối cầu so với mặt vợt trong 1 bước
   const sw=c.swing; if(!sw||sw.hitDone) return false;
-  const A_=sw.human?assist():AI_ASSIST; if(sw.t<sw.tc-0.14*A_.win || sw.t>sw.tc+0.12*A_.win) return false;
+  const A_=sw.human?assist():(S.diff>=3?AI_PRO:AI_ASSIST); if(sw.t<sw.tc-0.14*A_.win || sw.t>sw.tc+0.12*A_.win) return false;
   if(S.lastHitter===who(c)) return false;
   if(S.state==='rally' && Math.sign(S.pos.z)!==c.side && Math.abs(S.pos.z)>0.15) return false; // không với qua lưới
   _r0.lerpVectors(c.rkPrev,c.rkCur,f0); _r1.lerpVectors(c.rkPrev,c.rkCur,f1);
   if(sw.human && sw.type==='serve' && sw.t>=sw.tc) return true; // người giao: tự thả tự đánh -> không bao giờ hụt
   _d0.subVectors(_s0,_r0); _d1.subVectors(S.pos,_r1);
-  if(sw.human && S.pos.distanceTo(_r1)<0.45 && Math.abs(sw.t-sw.tc)<0.09*A_.win) return true; // hút cầu: mặt vợt đi gần cầu quanh điểm chạm là tính trúng
+  if(sw.human && S.pos.distanceTo(_r1)<0.45 && Math.abs(sw.t-sw.tc)<0.09*A_.win) return true;
+  if(!sw.human && S.diff>=3 && S.pos.distanceTo(_r1)<0.5 && Math.abs(sw.t-sw.tc)<0.12) return true; // máy Cực khó: mặt vợt đi gần cầu là trúng // hút cầu: mặt vợt đi gần cầu quanh điểm chạm là tính trúng
   return segDistOrigin(_d0,_d1)<R_HIT*A_.tol;
 }
 function bodyHit(c){ const p=c.g.position, y=S.pos.y-c.y; if(y<0.1||y>1.75) return false; return Math.hypot(S.pos.x-p.x,S.pos.z-p.z)<0.2; }
@@ -2659,8 +2671,8 @@ function hostUpdate(dt){
     if((done && S.timer>0.4) || S.timer>3.5) enterServeReady();
   }
   // người chơi (chủ phòng / offline)
-  if(S.state!=='auto_pos'){ moveChar(P, canMove?ix:0, canMove?iz:0, dt, held('SPRINT')?RUN_H*SPRINT_MUL:RUN_H); faceYaw(P,Math.PI+clamp(-(S.pos.x-P.g.position.x)*0.08,-0.35,0.35),dt,6); }
-  if(S.state!=='auto_pos'){ for(const c of chars()) if(c!==P){ if(net.mode==='host' && isHuman(c)){ const [rx,rz]=remoteIn(c); moveChar(c,canMove?rx:0,canMove?rz:0,dt,net.inp[slotOf(c)]&&net.inp[slotOf(c)].sp?RUN_H*SPRINT_MUL:RUN_H); } else aiTick(c,dt); faceYaw(c,(c.side>0?Math.PI:0)+clamp(-c.side*(S.pos.x-c.g.position.x)*0.08,-0.35,0.35),dt,6); } }
+  if(S.state!=='auto_pos'){ moveChar(P, canMove?ix:0, canMove?iz:0, dt, held('SPRINT')?RUN_H*SPRINT_MUL:RUN_H); courtFace(P,dt); }
+  if(S.state!=='auto_pos'){ for(const c of chars()) if(c!==P){ if(net.mode==='host' && isHuman(c)){ const [rx,rz]=remoteIn(c); moveChar(c,canMove?rx:0,canMove?rz:0,dt,net.inp[slotOf(c)]&&net.inp[slotOf(c)].sp?RUN_H*SPRINT_MUL:RUN_H); } else aiTick(c,dt); courtFace(c,dt); } }
   if(S.state==='serve_ready' && S.autoTarget){ // BWF 9.1: người giao & người nhận đứng trong ô giao cầu, không chạm vạch
     const sv=serverChar(); for(const [c,tg] of S.autoTarget.pos){ const isRecv=c.side!==sv.side && (!S.doubles||Math.abs(tg.z)<3.5); if(c!==sv && !isRecv) continue;
       const sx=Math.sign(tg.x)||1, m=0.12, zs=Math.sign(tg.z)||c.side, gp=c.g.position;
@@ -2685,7 +2697,7 @@ function guestUpdate(dt){
   for(let i=0;i<(R.c?R.c.length:0);i++){ const c=slotChar(i), d=R.c[i]; if(!d) continue;
     if(c===me && S.state!=='auto_pos'){ // tự đi ngay trên máy mình (giống hệt cách chủ phòng tính), chủ phòng chỉ chỉnh nhẹ
       const can=S.state==='rally'||S.state==='point_end'||S.state==='serve_ready', fk=c.side<0?-1:1;
-      moveChar(c,can?sx*fk:0,can?sz*fk:0,dt,ssp?RUN_H*SPRINT_MUL:RUN_H); faceYaw(c,(c.side>0?Math.PI:0)+clamp(-c.side*(S.pos.x-c.g.position.x)*0.08,-0.35,0.35),dt,6);
+      moveChar(c,can?sx*fk:0,can?sz*fk:0,dt,ssp?RUN_H*SPRINT_MUL:RUN_H); courtFace(c,dt);
       const tx=d[0]+d[3]*lagS, tz=d[2]+d[4]*lagS, ex=tx-c.g.position.x, ez=tz-c.g.position.z, e=Math.hypot(ex,ez);
       if(e>1.6){ c.g.position.x=d[0]; c.g.position.z=d[2]; } else if(e>0.12){ const k=Math.min(1,dt*3); c.g.position.x+=ex*k; c.g.position.z+=ez*k; }
       if(c.y>0.02 && d[1]===0){ c.land=0.25; } c.y=d[1]; if(d[6]) c.jumpPrep=0.05; else c.jumpPrep=0; continue; }
