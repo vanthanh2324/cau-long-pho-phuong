@@ -206,6 +206,7 @@ RectAreaLightUniformsLib.init();
 const WEAK=(()=>{ try{ if(localStorage.getItem('clpp_low_off')==='1') return false; }catch(e){}
   const cores=navigator.hardwareConcurrency||8, mem=navigator.deviceMemory||8, mob=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   let gpu=''; try{ const c=document.createElement('canvas').getContext('webgl'); const e=c&&c.getExtension('WEBGL_debug_renderer_info'); gpu=e?c.getParameter(e.UNMASKED_RENDERER_WEBGL):''; }catch(e){}
+  try{ if(localStorage.getItem('clpp_low_auto2')==='1') return true; }catch(e){}
   return cores<=4 || mem<=4 || mob || /Intel|UHD|Iris|HD Graphics|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Radeon\(TM\) Graphics|Vega [0-9] /i.test(gpu); })();
 const renderer = new THREE.WebGLRenderer({antialias:!WEAK, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -2335,7 +2336,7 @@ ckHQ.onchange=()=>{ opts.hq=ckHQ.checked; saveOpts(); applyHQ(); if(PERF.low) ap
 { const ckLow=document.getElementById('ckLow'); const weak=(navigator.hardwareConcurrency||8)<=2 || (navigator.deviceMemory||8)<=2;
   if(localStorage.getItem('clpp_low_v')!=='2'){ opts.low=false; try{ localStorage.setItem('clpp_low_v','2'); localStorage.removeItem('clpp_low_auto'); }catch(e){} saveOpts(); } // xoá trạng thái tiết kiệm bị lưu nhầm if(weak && localStorage.getItem('clpp_low_auto')!=='1'){ opts.low=true; try{ localStorage.setItem('clpp_low_auto','1'); }catch(e){} saveOpts(); } // máy yếu: lần đầu tự bật
   ckLow.checked=!!opts.low; if(opts.low||WEAK){ ckLow.checked=true; applyLow(true); }
-  ckLow.onchange=()=>{ try{ localStorage.setItem('clpp_low_off',ckLow.checked?'0':'1'); }catch(e){} opts.low=ckLow.checked; PERF.auto=!(!ckLow.checked); if(!ckLow.checked) PERF.auto=false; saveOpts(); applyLow(opts.low); }; } // tắt tay thì không tự bật lại trong lượt này
+  ckLow.onchange=()=>{ try{ localStorage.setItem('clpp_low_off',ckLow.checked?'0':'1'); if(!ckLow.checked) localStorage.removeItem('clpp_low_auto2'); }catch(e){} if(!ckLow.checked) PERF.ultra=false; opts.low=ckLow.checked; PERF.auto=!(!ckLow.checked); if(!ckLow.checked) PERF.auto=false; saveOpts(); applyLow(opts.low); }; } // tắt tay thì không tự bật lại trong lượt này
 function setWide(v){ opts.wide=v; ckWide.checked=v; saveOpts(); }
 function applyHQ(){ renderer.setPixelRatio(opts.hq?Math.min(devicePixelRatio,2):1); sun.shadow.mapSize.set(opts.hq?2048:1024,opts.hq?2048:1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
 applyHQ();
@@ -2914,8 +2915,8 @@ function tenShot(c,sw,aimX,aimF){ const sgn=-c.side, from=S.pos.clone(), q=sw.qu
   const VM={serve1:33,serve2:25,drive:24,smash:28,slice:17,volley:17,lob:22}, sp={a:0,t:top}, sol=solveShot(from,to,[...angles,28,34,40],margin,sp,(VM[type]||24)*(0.85+pw*0.15)); S.sp.t=top; // tốc độ trần ~ tennis phong trào (giao 1 ≤ 120 km/h, đánh ≤ 85 km/h)
   return {type, v:sol.v, power:1, to}; }
 // ===== MÁY YẾU: giới hạn khung hình (màn 120Hz không chạy gấp đôi), chế độ tiết kiệm tự bật khi máy không kham nổi =====
-function lowCrowd(on){ for(const cr of [...Object.values(CROWDS),...(()=>{ try{ return TEN_CROWD?[TEN_CROWD]:[]; }catch(e){ return []; } })()]) cr.group.traverse(m=>{ if(!m.isInstancedMesh||m.count<4) { if(m.isInstancedMesh&&m.userData.full===undefined) m.userData.full=m.count; if(!m.isInstancedMesh) return; } if(m.userData.full===undefined) m.userData.full=m.count; if(m.userData.stick) return; m.count=on?Math.ceil(m.userData.full*0.7):m.userData.full; }); } // máy yếu: khán giả còn một nửa
-function applyLow(on){ lowCrowd(on); PERF.low=on; PERF.cap=60; sun.castShadow=true; sun.shadow.mapSize.set(on?512:(opts.hq?2048:1024),on?512:(opts.hq?2048:1024)); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } if(grainEl) grainEl.style.display=on?'none':''; AQ.cap=on?1:Math.min(devicePixelRatio,2); AQ.cur=0; sun.shadow.autoUpdate=!on; sun.shadow.needsUpdate=true; renderer.setPixelRatio(on?Math.min(devicePixelRatio,0.8):(opts.hq?AQ.cap:1)); }
+function lowCrowd(on){ for(const cr of [...Object.values(CROWDS),...(()=>{ try{ return TEN_CROWD?[TEN_CROWD]:[]; }catch(e){ return []; } })()]) cr.group.traverse(m=>{ if(!m.isInstancedMesh||m.count<4) { if(m.isInstancedMesh&&m.userData.full===undefined) m.userData.full=m.count; if(!m.isInstancedMesh) return; } if(m.userData.full===undefined) m.userData.full=m.count; if(m.userData.stick) return; m.count=on?(PERF.ultra?0:Math.ceil(m.userData.full*0.5)):m.userData.full; }); } // máy yếu: khán giả còn một nửa
+function applyLow(on){ lowCrowd(on); PERF.low=on; PERF.cap=60; sun.castShadow=!on; /* máy yếu: tắt hẳn bóng đổ */ sun.shadow.mapSize.set(on?512:(opts.hq?2048:1024),on?512:(opts.hq?2048:1024)); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } if(grainEl) grainEl.style.display=on?'none':''; AQ.cap=on?1:Math.min(devicePixelRatio,2); AQ.cur=0; sun.shadow.autoUpdate=!on; sun.shadow.needsUpdate=true; renderer.setPixelRatio(on?Math.min(devicePixelRatio,0.8):(opts.hq?AQ.cap:1)); }
 // GỘP NHÂN VẬT: các miếng đứng yên so với khớp cha (thân, giày, mũ, vợt...) cùng vật liệu -> 1 lệnh vẽ. Theo dõi ~5 giây, miếng nào nhúc nhích/ẩn hiện thì giữ nguyên.
 function _charSnap(g){ const r=new Map(); g.traverse(o=>{ if(o.isMesh) r.set(o,o.matrix.elements.join(',')+'|'+(o.visible?1:0)+'|'+(o.material&&o.material.uuid)); }); return r; }
 function mergeCharParts(g,snaps){ const groups=new Map(); let n=0;
@@ -2935,8 +2936,9 @@ function charOptTick(){ for(const c of chars()){ const u=c.g.userData; if(u._cmD
     if(u._cmF===300){ u._cmDone=true; try{ u._cmN=mergeCharParts(c.g,u._cmS); }catch(e){ console.warn('merge char',e); } u._cmS=null; } } }
 function lowOutlines(){ const on=PERF.low; for(const c of chars()) c.g.traverse(m=>{ if(m.isMesh && m.material && m.material.side===THREE.BackSide) m.visible=!on; }); } // máy yếu: bỏ viền đen nhân vật (~24 lệnh vẽ/người)
 function perfWatch(dt){ if(PERF.low && ((PERF.sf=(PERF.sf||0)+1)&1)) sun.shadow.needsUpdate=true; // máy yếu: bóng đổ cập nhật cách 1 khung
-  if(((PERF.k=(PERF.k||0)+1)%90===0 && PERF.low) || PERF.lowWas!==PERF.low){ PERF.lowWas=PERF.low; lowOutlines(); } if(!PERF.auto||PERF.low||document.hidden||S.state==='title') { PERF.slowT=0; return; } // đã hạ độ phân giải tối đa mà vẫn dưới ~34 fps trong 4 giây -> bật tiết kiệm
-  if(dt>1/45) PERF.slowT+=dt; else PERF.slowT=Math.max(0,PERF.slowT-dt*0.5); if(PERF.slowT>2.5){ applyLow(true); say('🔋 Đã bật chế độ tiết kiệm cho mượt và đỡ nóng máy',2.5); } }
+  if(((PERF.k=(PERF.k||0)+1)%90===0 && PERF.low) || PERF.lowWas!==PERF.low){ PERF.lowWas=PERF.low; lowOutlines(); } if(PERF.low && !PERF.ultra && PERF.auto && !document.hidden && S.state!=='title'){ if(dt>1/40) PERF.ulT=(PERF.ulT||0)+dt; else PERF.ulT=Math.max(0,(PERF.ulT||0)-dt*0.5); if(PERF.ulT>3){ PERF.ultra=true; lowCrowd(true); renderer.setPixelRatio(Math.min(devicePixelRatio,0.6)); say('🔋 Máy hơi yếu: ẩn khán giả cho mượt',2.5); } }
+  if(!PERF.auto||PERF.low||document.hidden||S.state==='title') { PERF.slowT=0; return; } // đã hạ độ phân giải tối đa mà vẫn dưới ~34 fps trong 4 giây -> bật tiết kiệm
+  if(dt>1/45) PERF.slowT+=dt; else PERF.slowT=Math.max(0,PERF.slowT-dt*0.5); if(PERF.slowT>2.5){ try{ localStorage.setItem('clpp_low_auto2','1'); }catch(e){} applyLow(true); say('🔋 Đã bật chế độ tiết kiệm cho mượt và đỡ nóng máy',2.5); } }
 function loop(){
   requestAnimationFrame(loop);
   const nowF=performance.now(); if(PERF.low && nowF-PERF.lastF < 1000/PERF.cap*0.75) return; PERF.lastF=nowF; // chỉ chặn màn >60Hz, màn 60Hz không bị bỏ khung // giới hạn FPS
