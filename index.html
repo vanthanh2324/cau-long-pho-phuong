@@ -30,6 +30,17 @@
   .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #2b2b2b}
   .btn.blue{background:#3a8dff}.btn.gray{background:#8a94a6}.btn.yel{background:#f5b400}.btn.sm{font-size:16px;padding:6px 14px;margin-top:6px}
   .row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;text-align:center}
+  .menuGrid .sec{border:3px solid #2b2b2b;border-radius:18px;padding:10px 12px 12px;background:#fffaf0;display:flex;flex-direction:column;gap:6px;justify-content:flex-start}
+  .menuGrid .sec.wide,#secBad{grid-column:1/-1}
+  #secSoc{background:#effbef} #secDiff{background:#fff4f4} #secMe{background:#f3f6ff} #secOnline{background:#eef7ff}
+  .secH{font-weight:900;font-size:16px;letter-spacing:.5px;margin-bottom:2px}
+  .secL{font-size:12px;font-weight:800;opacity:.6;text-transform:uppercase;margin-top:2px}
+  .secP{font-size:13px;opacity:.8;margin:0;font-weight:600}
+  .menuGrid .btn{margin:4px auto 0} .menuGrid .row .btn{margin:4px 0 0}
+  .diff button.xhard{border-color:#c0392b;color:#c0392b} .diff button.xhard.on{background:#ff6b5b;color:#fff}
+  #menuTip{font-size:13px;opacity:.85}
+  @media (max-width:700px){ .menuGrid{grid-template-columns:1fr} }
   .diff button,.chips button{font:inherit;font-weight:800;font-size:15px;border:3px solid #2b2b2b;border-radius:12px;padding:5px 12px;background:#fff;cursor:pointer;min-height:40px}
   .diff button.on,.chips button.on,.mode button.on{background:#ffe14d}
   .venue button{font:inherit;font-weight:800;font-size:15px;border:3px solid #2b2b2b;border-radius:12px;padding:5px 12px;background:#fff;cursor:pointer;min-height:40px;margin-bottom:6px}
@@ -117,19 +128,34 @@
   <h1 id="ovTitle">🏸 Cầu Lông Phố Phường</h1>
   <p id="ovSub">Ai chạm <b>21 điểm</b> (hơn 2 điểm) sẽ thắng – luật BWF, đánh đơn!</p>
   <p id="menuTip">Mặt vợt phải chạm cầu thật mới tính là trúng: canh đúng lúc rồi bấm <kbd>D</kbd> đập · <kbd>S</kbd> bỏ nhỏ · <kbd>A</kbd> lốp cao. Chạy bằng <kbd>←↑↓→</kbd>, giữ <kbd>E</kbd> để chạy nhanh. Hiện <b>ĐÁNH!</b> là bấm. Giữ phím mũi tên lúc đánh để <b>điều hướng</b> (vòng ngắm), giữ <kbd>Z</kbd> + đánh = <b>cầu xoáy</b>. Cầu cao? <kbd>Space</kbd> nhảy rồi <kbd>D</kbd> để <b>NHẢY ĐẬP</b>!</p>
-  <div class="venue mode row"><button data-v="arena" class="on">🏟 Nhà thi đấu</button><button data-v="street">🛵 Đường phố</button><button data-v="school">🏫 Sân trường</button><button data-v="market">🧺 Chợ</button><button data-v="beach">🏖️ Bãi biển</button><button data-v="village">🏯 Sân đình</button><button data-v="rooftop">🌃 Sân thượng</button></div>
-  <div class="mode diff2 row"><button data-m="0" class="on">🏸 Đánh đơn</button><button data-m="1">👥 Đánh đôi với máy</button></div>
-  <div class="row"><input id="teamName" maxlength="18" autocomplete="off" placeholder="✏️ Tên của bạn" style="font:inherit;font-weight:800;border:3px solid #2b2b2b;border-radius:12px;padding:4px 10px;width:min(260px,70vw);text-align:center"></div>
-  <div class="diff row"><button data-d="0">Dễ</button><button data-d="1" class="on">Vừa</button><button data-d="2">Khó</button></div>
-  <label class="ck" style="justify-content:center"><input type="checkbox" id="ckRand" checked> 🎲 Đối thủ NPC ngẫu nhiên mỗi ván</label>
-  <button class="btn" id="start">CHƠI VỚI MÁY</button>
-  <button class="btn" id="soccerBtn" style="background:#2f9e4f">⚽ ĐÁ BÓNG SÂN 5</button>
-  <div class="row"><button class="btn yel sm" id="openCustom">👕 TÙY CHỈNH NHÂN VẬT</button><button class="btn gray sm" id="setBtnMenu2">⚙ CÀI ĐẶT</button></div>
+  <div class="menuGrid">
+  <div class="sec" id="secBad"><div class="secH">🏸 CẦU LÔNG</div>
+    <div class="secL">Sân đấu</div>
+    <div class="venue mode row"><button data-v="arena" class="on">🏟 Nhà thi đấu</button><button data-v="street">🛵 Đường phố</button><button data-v="school">🏫 Sân trường</button><button data-v="market">🧺 Chợ</button><button data-v="beach">🏖️ Bãi biển</button><button data-v="village">🏯 Sân đình</button><button data-v="rooftop">🌃 Sân thượng</button></div>
+    <div class="secL">Chế độ</div>
+    <div class="mode diff2 row"><button data-m="0" class="on">🏸 Đánh đơn</button><button data-m="1">👥 Đánh đôi với máy</button></div>
+    <label class="ck" style="justify-content:center"><input type="checkbox" id="ckRand" checked> 🎲 Đối thủ NPC ngẫu nhiên mỗi ván</label>
+    <button class="btn" id="start">CHƠI VỚI MÁY</button>
+  </div>
+  <div class="sec" id="secSoc"><div class="secH">⚽ BÓNG ĐÁ SÂN 5</div>
+    <p class="secP">5 đánh 5 trên sân phố, phím kiểu FC Online. Đá cùng bạn bè: tạo phòng online rồi bấm <b>⚽ Đá bóng cùng nhau</b> trong khu chờ.</p>
+    <button class="btn" id="soccerBtn" style="background:#2f9e4f">⚽ ĐÁ BÓNG SÂN 5</button>
+  </div>
+  <div class="sec" id="secDiff"><div class="secH">🎚 ĐỘ KHÓ <span class="secP">(áp dụng cho cả 2 môn)</span></div>
+    <div class="diff row"><button data-d="0">🙂 Dễ</button><button data-d="1" class="on">😐 Vừa</button><button data-d="2">😠 Khó</button><button data-d="3" class="xhard">🔥 Cực khó</button></div>
+  </div>
+  <div class="sec" id="secMe"><div class="secH">👤 NHÂN VẬT CỦA BẠN</div>
+    <div class="row"><input id="teamName" maxlength="18" autocomplete="off" placeholder="✏️ Tên của bạn" style="font:inherit;font-weight:800;border:3px solid #2b2b2b;border-radius:12px;padding:4px 10px;width:min(260px,70vw);text-align:center"></div>
+    <div class="row"><button class="btn yel sm" id="openCustom">👕 TÙY CHỈNH NHÂN VẬT</button><button class="btn gray sm" id="setBtnMenu2">⚙ CÀI ĐẶT</button></div>
+  </div>
+  <div class="sec wide" id="secOnline">
   <div id="menuOnline">
-    <p style="margin-top:14px"><b>🌐 Chơi online với bạn bè</b></p>
+    <div class="secH">🌐 CHƠI ONLINE VỚI BẠN BÈ</div>
     <div class="row"><button class="btn blue sm" id="create">TẠO PHÒNG 2 NGƯỜI</button><button class="btn blue sm" id="create4">TẠO PHÒNG 4 NGƯỜI (2 vs 2)</button><button class="btn yel sm" id="createCoop">2 NGƯỜI vs MÁY</button></div>
     <div class="row">
     <input id="code" placeholder="MÃ PHÒNG" maxlength="5" autocomplete="off"><button class="btn blue sm" id="join">VÀO</button></div>
+  </div>
+  </div>
   </div>
   <p id="netStatus"></p>
 </div></div>
@@ -1673,7 +1699,7 @@ function faceYaw(c,target,dt,k=10){ let d=target-c.g.rotation.y; d=Math.atan2(Ma
 // ================= GAME STATE =================
 const S={sp:{a:0}, state:'title', server:'player', score:{player:0,ai:0}, pos:new THREE.Vector3(), vel:new THREE.Vector3(), lastHitter:null, crossed:false, isServe:false, boxSign:1, paused:false, interval:false, diff:1, timer:0, shake:0, hitStop:0,
   acc:0, simT:0, rally:0, lastPred:null, lastLand:null, lastErr:null, contacts:0, inFlight:false, serveAt:0};
-const DIFF=[{speed:3.3,react:0.46,err:0.17,smash:0.15,leave:0.15,name:'Dễ'},{speed:4.0,react:0.3,err:0.1,smash:0.33,leave:0.45,name:'Vừa'},{speed:4.7,react:0.17,err:0.05,smash:0.58,leave:0.8,name:'Khó'}]; // giảm nhẹ cả 3 mức sau playtest
+const DIFF=[{speed:3.3,react:0.46,err:0.17,smash:0.15,leave:0.15,name:'Dễ'},{speed:4.0,react:0.3,err:0.1,smash:0.33,leave:0.45,name:'Vừa'},{speed:4.7,react:0.17,err:0.05,smash:0.58,leave:0.8,name:'Khó'},{speed:5.5,react:0.09,err:0.02,smash:0.78,leave:0.93,name:'Cực khó'}]; // giảm nhẹ cả 3 mức sau playtest
 const msgEl=document.getElementById('msg'), serveHint=document.getElementById('serveHint');
 const net={mode:'ai', peer:null, conn:null, conns:[], slot:0, max:2, humans:new Set([0]), inp:{}, names:{}, rIx:0, rIz:0, sendT:0, evId:0, seen:new Set(), seenQ:[], remoteSkin:null, remoteName:null};
 function sendTo(c,m){ if(c && c.open) try{ c.send(m); }catch(e){} }
@@ -2199,7 +2225,7 @@ function cfmOpen(text,okLabel,ok,pause){ if(cfm.open) return; cfm.open=true; cfm
 function cfmClose(yes){ if(!cfm.open||cfm.done) return; cfm.done=true; cfm.open=false; cfmEl.style.display='none'; cfmNo.blur(); cfmOk.blur();
   if(cfm.pause) S.paused=cfm.wasPaused; const f=cfm.ok; cfm.ok=null; if(yes&&f) f(); }
 function toMenu(){ setPaused(false); if(net.mode!=='ai'){ resetNet('Đã rời phòng.'); return; }
-  S.state='title'; S.inFlight=false; topbtns.style.display='none'; document.getElementById('ovTitle').textContent='🏸 Cầu Lông Phố Phường'; document.getElementById('start').textContent='CHƠI VỚI MÁY'; document.getElementById('menuOnline').style.display=''; overlay.style.display='flex'; msgEl.textContent=''; AM.music('menu'); }
+  S.state='title'; S.inFlight=false; topbtns.style.display='none'; document.getElementById('ovTitle').textContent='🏸 Cầu Lông Phố Phường'; document.getElementById('start').textContent='CHƠI VỚI MÁY'; document.getElementById('menuOnline').style.display=''; document.getElementById('secOnline').style.display=document.getElementById('menuOnline').style.display; document.getElementById('secSoc').style.display=document.getElementById('menuOnline').style.display; overlay.style.display='flex'; msgEl.textContent=''; AM.music('menu'); }
 document.getElementById('bPause').onclick=togglePause;
 const bMute=document.getElementById('bMute');
 function syncMuteBtn(){ bMute.textContent=AM.muted?'🔇':'🔊'; bMute.title=AM.muted?'Bật âm thanh (M)':'Tắt âm thanh (M)'; if(typeof ckMute!=='undefined') ckMute.checked=AM.muted; }
@@ -2238,7 +2264,7 @@ function showOverlay(title,sub){ document.getElementById('ovTitle').textContent=
   const on=net.mode!=='ai'; for(const sel of ['.mode.diff2','.diff','#ckRand']){ const e=document.querySelector(sel); const hide= sel==='.mode.diff2' ? on : (on && (net.mode==='guest' || !(S.doubles||net.coop||net.max===4))); if(e) (sel==='#ckRand'?e.closest('label'):e).style.display=hide?'none':''; }
   document.querySelector('.venue').style.display= net.mode==='guest'?'none':'';
   if(net.mode==='host' && S.state==='over'){ clearTimeout(net._rm); }
-  document.getElementById('menuOnline').style.display = net.mode==='ai'?'':'none'; document.getElementById('menuTip').style.display='none';
+  document.getElementById('menuOnline').style.display = net.mode==='ai'?'':'none'; document.getElementById('secOnline').style.display=document.getElementById('menuOnline').style.display; document.getElementById('secSoc').style.display=document.getElementById('menuOnline').style.display; document.getElementById('menuTip').style.display='none';
   overlay.style.display='flex'; }
 
 // ---- settings
@@ -2531,7 +2557,7 @@ function updatePath(show){ icPt=null; if(!show){ pathDots.visible=false; return 
     if(k%4===0){ pathPos[n*3]=_qp.x; pathPos[n*3+1]=_qp.y; pathPos[n*3+2]=_qp.z; n++; } }
   if(!land){ pathDots.visible=false; return null; }
   pathGeo.setDrawRange(0,n); pathGeo.attributes.position.needsUpdate=true; pathDots.visible=true; pathMat.opacity=0.55+0.25*Math.min(1,land.t); return land; }
-function markerVisible(){ if(S.diff===2) return opts.markHard; return true; }
+function markerVisible(){ if(S.diff>=2) return opts.markHard; return true; }
 // CHỐNG XUYÊN: quả cầu (hiển thị) không được lọt vào thân/đầu nhân vật — đẩy ra ngoài bề mặt gần nhất
 const _sbg=new THREE.Vector3();
 function shuttleBodyGuard(){ for(const c of chars()){ if(!c.g.visible) continue; const dx=shuttle.position.x-c.g.position.x, dz=shuttle.position.z-c.g.position.z; if(dx*dx+dz*dz>1.2) continue;
@@ -2786,7 +2812,7 @@ function socHome(c){ const h=SOC_HOME[c.role], d=c.dir, B=SOC.ball.position; let
 function socKickoff(team){ const B=SOC.ball; B.position.set(0,SF.R,0); SOC.bv.set(0,0,0); SOC.bw.set(0,0,0); SOC.owner=null; SOC.charge=null; SOC.freeze=1.3; SOC.held=null; SOC.sp=null;
   for(const c of SOC.pl){ const h=SOC_HOME[c.role]; c.g.position.set(Math.min(-0.8,h[0]+(c.role>0?-2:0))*c.dir,0,h[1]); c.vel.set(0,0,0); c.kq=null; c.ka=-1; c.g.rotation.y=c.dir>0?Math.PI/2:-Math.PI/2; }
   const k=SOC.pl[team*5+4]; k.g.position.set(-0.45*k.dir,0,0); (SOC.ctls||[]).forEach((u,i)=>{ u.c=SOC.pl[4-i]; u.charge=null; }); socHum(); SOC.ctrl=k; try{ AM.sfx('whistle'); }catch(e){} }
-function socStart(){ socBuild(); try{ for(const ch of chars()){ if(ch.tag) ch.tag.style.display='none'; ch.swing=null; } S.inFlight=false; }catch(e){} AM.init(); SOC.diff=+(document.querySelector('.diff button.on')||{dataset:{d:1}}).dataset.d||1; SOC.prevV=S.venue||'arena';
+function socStart(){ socBuild(); try{ for(const ch of chars()){ if(ch.tag) ch.tag.style.display='none'; ch.swing=null; } S.inFlight=false; }catch(e){} AM.init(); SOC.diff=+((document.querySelector('.diff button.on')||{dataset:{d:1}}).dataset.d); SOC.prevV=S.venue||'arena';
   setVenue('street'); // khu phố Việt Nam: dãy nhà, đèn lồng, cờ đỏ
   SOC.hidden=[]; const keep=VENUES.street.g; for(const o of scene.children){ if(o.isLight||o===SOC.grp||o===camera||o===keep) continue; if(o.visible){ SOC.hidden.push(o); o.visible=false; } }
   SOC.vhid=[]; const bb=new THREE.Box3(), FX=SF.L/2+SF.FX+2, FZ=SF.W/2+SF.FX+1.5; keep.updateMatrixWorld(true);
@@ -2878,7 +2904,7 @@ function socMove(c,vx,vz,dt){ const want=Math.hypot(vx,vz), cur=Math.hypot(c.vel
 function socFace(c,yaw,dt,rate){ let d=yaw-c.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); const mx=rate*dt; c.g.rotation.y+=clamp(d,-mx,mx); }
 function socAI(c,dt){ if(SOC.sp&&SOC.sp.taker===c){ socMove(c,0,0,dt); return; }
   if(c.dive>0){ const t=0.95-c.dive; c.vel.x=0; c.vel.z=(t<0.4&&Math.abs(c.diveZ-c.g.position.z)>1.15)?c.diveDir*c.diveV:c.vel.z*Math.max(0,1-dt*10); c.g.position.z+=c.vel.z*dt; c.g.position.z=clamp(c.g.position.z,-SF.GW/2-0.8,SF.GW/2+0.8); return; }
-  if(c.fallT>0){ socMove(c,0,0,dt); return; } const B=SOC.ball.position, p=c.g.position, own=SOC.owner, sp=[4.4,4.9,5.4][SOC.diff]||4.9; let tx,tz,spd=sp;
+  if(c.fallT>0){ socMove(c,0,0,dt); return; } const B=SOC.ball.position, p=c.g.position, own=SOC.owner, sp=[4.4,4.9,5.4,6.0][SOC.diff]||4.9; let tx,tz,spd=sp;
   const dB=Math.hypot(B.x-p.x,B.z-p.z), goalX=-c.dir*SF.L/2;
   if(c.role===0 && SOC.held===c){ c.hold=(c.hold||0)+dt; tx=goalX+c.dir*1.2; tz=0; spd=1.5; if(c.hold>1.0){ c.hold=0; const m=socBestMate(c,new THREE.Vector3(c.dir,0,0)); if(m){ const to=new THREE.Vector3(m.g.position.x-p.x,0,m.g.position.z-p.z); socKickBall(c,to,clamp(to.length()*0.9+4,7,15),to.length()>9?3.5:1.0); } else socKickBall(c,new THREE.Vector3(c.dir,0,0),14,4); } }
   else if(c.role===0){ tx=goalX+c.dir*0.6; tz=clamp(B.z*0.4,-SF.GW/2+0.3,SF.GW/2-0.3);
