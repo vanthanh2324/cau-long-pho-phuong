@@ -824,6 +824,17 @@ const _lanternParts=new Set(); for(const o of lanterns) o.traverse(x=>{ if(x!==o
 function _matKey(m){ return [m.type,m.color?m.color.getHexString():'',m.emissive?m.emissive.getHexString():'',m.side,m.transparent?1:0,(m.opacity??1).toFixed(2),m.map?m.map.uuid:'',m.gradientMap?m.gradientMap.uuid:'',m.vertexColors?1:0,m.depthWrite?1:0].join('|'); }
 function _snap(g){ const r=new Map(); g.updateMatrixWorld(true); g.traverse(o=>{ if(o.isMesh && !Array.isArray(o.material)) r.set(o,o.matrixWorld.elements.join(',')+'#'+_matKey(o.material)+(o.visible?1:0)); }); return r; }
 function mergeVenue(g,snapA){ const snapB=_snap(g); let n=mergeRoot(g,snapA,snapB,_endSet,2);
+  { /* gom các vật chống-che-camera đứng sát nhau (≤3m) thành 1 cụm -> gộp 1 khối; vẫn ẩn/hiện theo cụm */
+    const cl=new Map(), _c=new THREE.Vector3();
+    for(const e of END_OBJS){ let inG=false; e.o.traverseAncestors(a=>{ if(a===g) inG=true; }); if(!inG) continue; let bad=false; e.o.traverse(x=>{ if(_animSet.has(x)||x.userData.live||x.isInstancedMesh||x.isSprite||x.isPoints||(x.isMesh&&snapA.get(x)!==snapB.get(x))) bad=true; }); if(bad) continue;
+      e.box.getCenter(_c); const k=(e.side?'S':'E')+Math.sign(_c.z)+'|'+Math.sign(_c.x)+'|'+Math.floor(_c.x/3)+'|'+Math.floor(_c.z/3); if(!cl.has(k)) cl.set(k,[]); cl.get(k).push(e); }
+    const drop=new Set();
+    for(const list of cl.values()){ if(list.length<2) continue; const grp=new THREE.Group(); g.add(grp); grp.updateMatrixWorld(true); const box=list[0].box.clone(); let zn=99, top=0;
+      for(const e of list){ grp.attach(e.o); box.union(e.box); zn=Math.min(zn,e.zn); top=Math.max(top,e.top); drop.add(e); }
+      for(const e of list) e.o.visible=true; grp.updateMatrixWorld(true); const sB=_snap(g); /* sau khi chuyển cha, vị trí thế giới không đổi */ const sA=new Map(); grp.traverse(x=>sA.set(x,sB.get(x)));
+      n+=mergeRoot(grp,sA,sB,null,2);
+      const ne={o:grp,z:(box.min.z+box.max.z)/2,zn,top,v:list[0].v,box}; if(list[0].side) ne.side=true; END_OBJS.push(ne); grp.traverse(x=>_endSet.add(x)); }
+    for(let i=END_OBJS.length-1;i>=0;i--) if(drop.has(END_OBJS[i])) END_OBJS.splice(i,1); }
   for(const e of END_OBJS){ let inG=false; e.o.traverseAncestors(a=>{ if(a===g) inG=true; }); if(!inG) continue; const vis=e.o.visible; e.o.visible=true; n+=mergeRoot(e.o,snapA,snapB,null,2); e.o.visible=vis; }
   return n; }
 function mergeRoot(g,snapA,snapB,skip,minN){ const groups=new Map(); let n=0;
@@ -894,7 +905,7 @@ function _inAnim(o){ let a=o; while(a){ if(_animSet.has(a)) return true; a=a.par
 function bakeBackdrop(g,snapA){ g.updateMatrixWorld(true); const snapB=snapA?_snap(g):null; const out=[]; const bb=new THREE.Box3();
   for(const dir of [-1,1]){ const list=[]; const B=new THREE.Box3();
     g.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh) return; let vis=true; o.traverseAncestors(a=>{ if(!a.visible) vis=false; }); if(!vis||!o.visible||_inAnim(o)) return; if(o.userData.live) return; if(snapA&&snapA.get(o)!==snapB.get(o)) return; // vật động/bảng điểm thì giữ 3D
-      bb.setFromObject(o); if(bb.isEmpty()) return; const near=dir<0?bb.max.z:-bb.min.z; if(near > -(hl+4)) return; list.push(o); B.union(bb); });
+      bb.setFromObject(o); if(bb.isEmpty()) return; const near=dir<0?bb.max.z:-bb.min.z; if(near > -(hl+11)) return; list.push(o); /* chỉ nướng vật thật xa (nhà cao tầng); vật gần như biển, máy lạnh giữ 3D để không lệch chỗ */ B.union(bb); });
     if(list.length<6) continue;
     const pad=0.2, W=B.max.x-B.min.x+pad*2, H=B.max.y-Math.max(0,B.min.y)+pad, cx=(B.min.x+B.max.x)/2, cy=(Math.max(0,B.min.y)+B.max.y+pad)/2-pad/2;
     const cam=new THREE.OrthographicCamera(-W/2,W/2,H/2,-H/2,0.1,200); const zc=dir<0?B.max.z+20:B.min.z-20; cam.position.set(cx,cy,zc); cam.lookAt(cx,cy,dir<0?-1e3:1e3); cam.updateMatrixWorld(true);
