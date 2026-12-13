@@ -1879,7 +1879,7 @@ function planTeam(side){
       if(y<2.35 && y>0.3){ const ok=canReach(_pp,t), sc=(ok?10:0)+(TEN?1.6-Math.abs(y-1.0)*1.2+(nb===1?0.3:0):Math.min(y,1.6));
         if(!best || (!best.jump && sc>best.sc)) best={t,p:_pp.clone(),sc}; }
       if(y<=0.3 && y>(TEN?0.03:0.08) && !fallback) fallback={t,p:_pp.clone(),sc:0}; } }
-  if(best && !best.jump && best.sc<10 && fallback) best=fallback; // không kịp chỗ cao: cố cứu cầu sát đất
+  if(best && !best.jump && best.sc<10 && fallback && !TEN) best=fallback; // tennis: vẫn cố đón ở độ cao đánh được, không chờ bóng sát đất // không kịp chỗ cao: cố cứu cầu sát đất
   if(!best) return;
   // ai đỡ: người gần điểm đánh nhất; nếu có người chơi thật trong đội thì đồng đội máy chỉ đỡ khi gần hơn hẳn
   const dist=c=>Math.hypot(c.g.position.x-best.p.x,c.g.position.z-best.p.z);
@@ -1907,7 +1907,7 @@ function aiTick(c,dt){
       const tt=st.hitT-S.simT;
       if(st.jump && c.y<=0 && tt<0.42 && tt>0.25) doJump(c);
       const tc=SW_DEF[classifySwing(c,st.hitPos,null)].tc;
-      if(!c.swing && tt<=tc+st.swingErr && tt>0.05 && Math.hypot(c.g.position.x-st.target.x,c.g.position.z-st.target.z)>1.0 && st.rpK!==S.shotN){ st.rpK=S.shotN; planTeam(c.side); return; } // chưa tới chỗ: tính lại điểm đón thấp hơn thay vì vung vào không khí
+      if(!TEN && !c.swing && tt<=tc+st.swingErr && tt>0.05 && Math.hypot(c.g.position.x-st.target.x,c.g.position.z-st.target.z)>1.0 && st.rpK!==S.shotN){ st.rpK=S.shotN; planTeam(c.side); return; } // chưa tới chỗ: tính lại điểm đón thấp hơn thay vì vung vào không khí
       if(!c.swing && tt<=tc+st.swingErr){ startSwing(c,st.kind,undefined,undefined,S.diff>=3?0.7+Math.random()*0.3:0.45+Math.random()*0.45); if(S.diff>=3 && c.swing && st.kind!=='lob' && Math.random()<0.35) c.swing.spin=true; if(c.swing) ev({k:'swing',w:slotOf(c),kind:st.kind,type:c.swing.type,tg:c.swing.target.toArray()}); st.plan=false; }
     }
   } else if(S.state==='serve_ready' && serverChar()===c){ S.timer+=dt; if(S.timer>1.1) startServe(Math.random()<0.55?'drop':'auto',0.5+Math.random()*0.35); }
@@ -2039,7 +2039,8 @@ function racketContact(c,f0,f1){ // swept: chuyển động tương đối cầu
   if((sw.human||sw.tserve) && (sw.type==='serve'||sw.tserve) && sw.t>=sw.tc) return true; // người giao: tự thả tự đánh -> không bao giờ hụt
   _d0.subVectors(_s0,_r0); _d1.subVectors(S.pos,_r1);
   if(sw.human && S.pos.distanceTo(_r1)<0.45 && Math.abs(sw.t-sw.tc)<0.09*A_.win) return true;
-  if(!sw.human && S.diff>=3 && S.pos.distanceTo(_r1)<0.5 && Math.abs(sw.t-sw.tc)<0.12) return true; // máy Cực khó: mặt vợt đi gần cầu là trúng // hút cầu: mặt vợt đi gần cầu quanh điểm chạm là tính trúng
+  if(!sw.human && S.diff>=3 && S.pos.distanceTo(_r1)<0.5 && Math.abs(sw.t-sw.tc)<0.12) return true;
+  if(TEN && !sw.human && S.pos.distanceTo(_r1)<[0.6,0.75,0.9,1.0][S.diff|0] && Math.abs(sw.t-sw.tc)<0.14) return true; // tennis: bóng nhanh, máy với tới gần là trúng (rộng hơn theo độ khó) // máy Cực khó: mặt vợt đi gần cầu là trúng // hút cầu: mặt vợt đi gần cầu quanh điểm chạm là tính trúng
   return segDistOrigin(_d0,_d1)<R_HIT*A_.tol;
 }
 function bodyHit(c){ const p=c.g.position, y=S.pos.y-c.y; if(y<0.1||y>1.75) return false; return Math.hypot(S.pos.x-p.x,S.pos.z-p.z)<0.2; }
