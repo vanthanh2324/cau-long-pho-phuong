@@ -699,7 +699,7 @@ VILLAGE_SEATS=[];
   window.__tileTex=tileTex;
   const tt=tileTex('#b5603c','#a8553a','#7a3a24',4,true); tt.repeat.set(12,14);
   const yard=new THREE.Mesh(new THREE.PlaneGeometry(26,30),new THREE.MeshStandardMaterial({map:tt,roughness:0.9})); yard.rotation.x=-Math.PI/2; yard.position.y=0.005; scene.add(yard);
-  const border=new THREE.Mesh(new THREE.PlaneGeometry(8,16.4),toon(0xd8cdb6)); border.rotation.x=-Math.PI/2; border.position.y=0.007; scene.add(border); }
+  const border=new THREE.Mesh(new THREE.PlaneGeometry(8,16.4),toon(0xd8cdb6)); border.rotation.x=-Math.PI/2; border.position.y=0.007; /* bỏ: lòi ra như bóng đổ sai */ }
 { // lư hương đồng + 2 nghê đá trước đình
   const g=new THREE.Group(); g.position.set(0,0,-12.4); scene.add(g); const br=toon(0x9a7a2e), st=toon(0x8f8a80);
   const ped=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.7,1.0),st); ped.position.y=0.35; g.add(ped);
@@ -775,7 +775,7 @@ ROOF_SEATS=[];
   g.strokeStyle='#4d2a1e'; g.lineWidth=4; for(let i=0;i<=n;i++){ g.beginPath(); g.moveTo(i*st,0); g.lineTo(i*st,256); g.stroke(); g.beginPath(); g.moveTo(0,i*st); g.lineTo(256,i*st); g.stroke(); }
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(9,13); t.colorSpace=THREE.SRGBColorSpace;
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(18,26),new THREE.MeshStandardMaterial({map:t,roughness:0.85})); fl.rotation.x=-Math.PI/2; fl.position.y=0.005; scene.add(fl);
-  const border=new THREE.Mesh(new THREE.PlaneGeometry(7.6,16),toon(0x3a2d5c)); border.rotation.x=-Math.PI/2; border.position.y=0.007; scene.add(border); }
+  const border=new THREE.Mesh(new THREE.PlaneGeometry(7.6,16),toon(0x3a2d5c)); border.rotation.x=-Math.PI/2; border.position.y=0.007; /* bỏ: lòi ra như bóng đổ sai */ }
 { // chậu cây (cau, bông giấy) dọc lan can
   const pot=(x,z,kind)=>{ const g=new THREE.Group(); g.position.set(x,0,z); scene.add(g);
     const p=mesh(new THREE.CylinderGeometry(0.3,0.22,0.45,10),0x9c4a2a,false); p.position.y=0.22; g.add(p);
