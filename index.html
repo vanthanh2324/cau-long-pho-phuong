@@ -939,8 +939,10 @@ const PERF={low:false,cap:60,lastF:0,slowT:0,auto:true};
 const AQ={t:0,n:0,cap:Math.min(devicePixelRatio,SAFARI?1.25:1.5),cur:0};
 function adaptiveRes(){ const now=performance.now(); const dt=AQ.last?Math.min(0.25,(now-AQ.last)/1000):0; AQ.last=now; if(document.hidden) return; AQ.t+=dt; AQ.n++; if(AQ.t<2) return; const fps=AQ.n/AQ.t; AQ.t=0; AQ.n=0; 
   const steps=PERF.low?[Math.min(devicePixelRatio,0.9),0.8,0.7]:[AQ.cap,1.5,1.25,1,0.85].filter((x,i,a)=>x<=AQ.cap&&a.indexOf(x)===i); /* máy yếu: tụt khung thì hạ độ phân giải từng nấc, mượt lại thì nâng */
-  if(fps<(PERF.low?50:55) && AQ.cur<steps.length-1){ AQ.cur++; renderer.setPixelRatio(steps[AQ.cur]); }
-  else if(fps>58 && AQ.cur>0 && AQ.up++>4){ AQ.up=0; AQ.cur--; renderer.setPixelRatio(steps[AQ.cur]); } }
+  AQ.hz=Math.max(AQ.hz||0,fps>100?120:fps>70?90:60); const hz=Math.min(AQ.hz,PERF.low?PERF.cap:999); // tần số màn hình (60/90/120 Hz) -> ngưỡng tương đối, không còn kẹt quanh 55–58 fps
+  if(fps<hz*0.8 && AQ.cur<steps.length-1){ AQ.cur++; AQ.up=0; AQ.downs=(AQ.downs||0)+1; renderer.setPixelRatio(steps[AQ.cur]); }
+  else if(fps>hz*0.95 && AQ.cur>0 && (AQ.downs||0)<3 && AQ.up++>7){ AQ.up=0; AQ.cur--; renderer.setPixelRatio(steps[AQ.cur]); } // nâng lại chậm (16 s mượt); hạ-nâng 3 lần thì giữ mức thấp cho ổn định
+  else if(fps<=hz*0.95) AQ.up=0; }
 AQ.up=0;
 // V2.6-B: chống che tầm nhìn — chạy cục bộ trên từng máy, không đổi va chạm/vị trí, không gửi qua mạng.
 // (1) vật ở đầu sân phía camera: ẩn khi MẶT GẦN của nó (không phải tâm) đã ở gần/sau camera
